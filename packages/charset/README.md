@@ -30,10 +30,22 @@ Every charset and label follows the [WHATWG Encoding Standard](https://encoding.
 | `utf8` | UTF-8, encoded with `TextEncoder`. Use it when a label may be UTF-8, or to write a UTF-8 byte order mark. |
 | `UnsupportedError` | Thrown by `load` for an unknown label. With `unmappable: 'error'`, thrown by `encode`, or errors `EncoderStream`, for a character the charset can't represent. |
 
+## API
+
+| Export                                 | Does                                                                                                                                                                                                                                             |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `encode(text, charset, options?)`      | Encodes a string, or a `Uint8Array` of UTF-8, into a `Uint8Array` in `charset`.                                                                                                                                                                  |
+| `new EncoderStream(charset, options?)` | `TransformStream<string \| Uint8Array, Uint8Array>` that encodes text in `charset`. However the input is split into chunks, the output equals `encode` of the whole input. ISO-2022-JP's escape back to ASCII is written when the stream closes. |
+| `normalizeLabel(label)`                | Returns the WHATWG name of a charset label, such as `'Shift_JIS'` for `'sjis'`. Returns `undefined` if the label is unknown or its charset has no encoder, such as `iso-2022-kr`. Use it to check a label before you call `load`.                |
+| `load(label, options?)`                | Imports the family of a label's charset and resolves to the charset. Rejects with `UnsupportedError` if `normalizeLabel` returns `undefined` for the label. Aborting `signal` rejects with `signal.reason`. The import itself keeps running.     |
+| `utf8`                                 | UTF-8, encoded with `TextEncoder`. Use it when the charset comes from a label and may be UTF-8, or to write a UTF-8 byte order mark.                                                                                                             |
+| `UnsupportedError`                     | Thrown by `load` for an unknown label. `encode` throws it, and `EncoderStream` errors with it, when `unmappable` is `'error'` and the text has a character the charset can't represent.                                                          |
+
 ## Charsets
 
 Each family is its own entry point, so a bundle includes only the tables it imports. Sizes are minified and gzipped, including `encode`.
 
+<<<<<<< HEAD
 | Entry point | Exports | gzip |
 | --- | --- | --- |
 | @portable/charset | `encode`, `EncoderStream`, `utf8`, `normalizeLabel`, `load`, `UnsupportedError` | 1.0 kB |
@@ -45,6 +57,21 @@ Each family is its own entry point, so a bundle includes only the tables it impo
 | `@portable/charset/big5` | `big5` | 18.2 kB |
 | `@portable/charset/euc-kr` | `eucKr` | 13.5 kB |
 | `@portable/charset/utf-16` | `utf16le`, `utf16be` | 0.4 kB |
+=======
+| Entry point                     | Exports                                                                                                                                                                                                     | gzip                           |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| @portable/charset               | `encode`, `EncoderStream`, `utf8`, `normalizeLabel`, `load`, `UnsupportedError`                                                                                                                             | 1.0 kB                         |
+| `@portable/charset/single-byte` | `ibm866`, `iso8859_2` to `iso8859_8`, `iso8859_8i`, `iso8859_10`, `iso8859_13` to `iso8859_16`, `koi8R`, `koi8U`, `macintosh`, `windows874`, `windows1250` to `windows1258`, `xMacCyrillic`, `xUserDefined` | 1.6 kB for one, 3.1 kB for all |
+| `@portable/charset/shift_jis`   | `shiftJis`                                                                                                                                                                                                  | 11.6 kB                        |
+| `@portable/charset/euc-jp`      | `eucJp`                                                                                                                                                                                                     | 11.5 kB                        |
+| `@portable/charset/iso-2022-jp` | `iso2022Jp`                                                                                                                                                                                                 | 11.8 kB                        |
+| `@portable/charset/gbk`         | `gbk`, `gb18030`                                                                                                                                                                                            | 18.2 kB                        |
+| `@portable/charset/big5`        | `big5`                                                                                                                                                                                                      | 18.2 kB                        |
+| `@portable/charset/euc-kr`      | `eucKr`                                                                                                                                                                                                     | 13.5 kB                        |
+| `@portable/charset/utf-16`      | `utf16le`, `utf16be`                                                                                                                                                                                        | 0.4 kB                         |
+
+There is no `iso8859_1`, `iso8859_9`, or `iso8859_11`. The ISO-8859-1, ISO-8859-9, and ISO-8859-11 labels map to `windows1252`, `windows1254`, and `windows874`, as WHATWG specifies.
+>>>>>>> origin/main
 
 WHATWG maps the ISO-8859-1, ISO-8859-9, and ISO-8859-11 labels to `windows1252`, `windows1254`, and `windows874`, so there is no `iso8859_1`, `iso8859_9`, or `iso8859_11`.
 
@@ -69,11 +96,19 @@ Bundlers split `load` into one chunk per family, and the entry chunk is 3.2 kB.
 
 `encode(text, charset, options)` and `new EncoderStream(charset, options)` take the same options.
 
+<<<<<<< HEAD
 | Option | Default | Description |
 | --- | --- | --- |
 | `unmappable` | `'replace'` | What to write for a character the charset can't represent. `'replace'` writes `?`, as iconv-lite does. `'html'` writes a numeric character reference such as `&#26085;`, as browsers do in form submissions. `'error'` throws `UnsupportedError`. A function `(codePoint) => string` returns replacement text, which must be encodable in the same charset or `encode` throws `UnsupportedError`. |
 | `bom` | `false` | Write a byte order mark first. Only UTF-8, UTF-16LE, and UTF-16BE have one. |
 | `signal` | none | `EncoderStream` only. Aborting errors the stream with `signal.reason` and cancels the source piped into it. |
+=======
+| Option       | Default     | Description                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------ | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `unmappable` | `'replace'` | What to write for a character the charset can't represent. `'replace'` writes `?`. `'html'` writes a numeric character reference such as `&#26085;`, as browsers do when submitting forms. `'error'` throws `UnsupportedError`. A function `(codePoint) => string` returns text to write instead. `encode` encodes that text in the same charset and throws `UnsupportedError` if the text holds a character the charset can't encode. |
+| `bom`        | `false`     | Write a byte order mark first. Only UTF-8, UTF-16LE, and UTF-16BE have one.                                                                                                                                                                                                                                                                                                                                                            |
+| `signal`     | none        | `EncoderStream` only. Aborting errors the stream with `signal.reason` and cancels the source piped into it.                                                                                                                                                                                                                                                                                                                            |
+>>>>>>> origin/main
 
 Use `'html'` for HTML forms and pages, and `'error'` when losing characters is worse than failing. The default `'replace'` can't inject markup into CSV, email, or other non-HTML output.
 
@@ -85,10 +120,17 @@ A UTF-8 byte order mark at the start of `Uint8Array` input is dropped, as `TextD
 
 ## Types
 
+<<<<<<< HEAD
 | Type | Description |
 | --- | --- |
 | `Charset.Charset` | A charset that `encode` and `EncoderStream` write. Its `name` is a `Charset.Name`, and its `encode(text)` method encodes with the default options. A charset is therefore a `CharsetEncoder`, so you can pass it where [@portable/mime-headers](https://portablejs.com/packages/mime-headers) and [@portable/mail](https://portablejs.com/packages/mail) take one. |
 | `Charset.Name` | The WHATWG name of a charset this package encodes, such as `'Shift_JIS'`. |
+=======
+| Type              | Description                                                                                                                                                                                                                                                                                                                                                        |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Charset.Charset` | A charset that `encode` and `EncoderStream` write. Its `name` is a `Charset.Name`, and its `encode(text)` method encodes with the default options. A charset is therefore a `CharsetEncoder`, so you can pass it where [@portable/mime-headers](https://portablejs.com/packages/mime-headers) and [@portable/mail](https://portablejs.com/packages/mail) take one. |
+| `Charset.Name`    | The WHATWG name of a charset this package encodes, such as `'Shift_JIS'`.                                                                                                                                                                                                                                                                                          |
+>>>>>>> origin/main
 
 ## Why use this over iconv-lite
 
@@ -120,11 +162,11 @@ iconv-lite puts every table in your bundle. Here each charset family is its own 
 
 Operations per second from `pnpm bench`, higher is better, in Node 24.22.0, on Intel(R) Xeon(R) Processor @ 2.10GHz (4 cores). Each benchmark lists only the libraries that can do the same work, fastest first. The relative speed compares each library with @portable/charset, and the bars are scaled to the fastest library.
 
-| Library | Version | Minified and gzipped | Runtime dependencies | Node built-ins | TypeScript types |
-| --- | --- | ---: | ---: | --- | --- |
-| @portable/charset | – | 14 kB | 3 | none | included |
-| iconv-lite | 0.7.3 | 153 kB | 1 | `buffer`, `stream`, `string_decoder` | included |
-| `TextEncoder` | – | built in | – | none | – |
+| Library           | Version | Minified and gzipped | Runtime dependencies | Node built-ins                       | TypeScript types |
+| ----------------- | ------- | -------------------: | -------------------: | ------------------------------------ | ---------------- |
+| @portable/charset | –       |                14 kB |                    3 | none                                 | included         |
+| iconv-lite        | 0.7.3   |               153 kB |                    1 | `buffer`, `stream`, `string_decoder` | included         |
+| `TextEncoder`     | –       |             built in |                    – | none                                 | –                |
 
 Sizes cover the imports in the usage example, or the equivalent imports of each library, bundled for the browser by `scripts/bundle-size.ts`. Runtime dependencies count every package installed with the published package. A library that uses Node built-ins needs polyfills in a browser and the `nodejs_compat` flag in Cloudflare Workers.
 <!-- bench:end -->

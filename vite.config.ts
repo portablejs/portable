@@ -1,3 +1,4 @@
+import { cloudflareTest } from '@cloudflare/vitest-plugin';
 import { defineConfig } from 'vite-plus';
 import type { Plugin } from 'vite-plus';
 import { playwright } from 'vite-plus/test/browser-playwright';
@@ -99,7 +100,6 @@ export default defineConfig({
     trailingComma: 'all',
     printWidth: 100,
     ignorePatterns: [
-      '**/*.md',
       '**/package.json',
       '**/CHANGELOG.md',
       '.agents/**',
@@ -217,6 +217,7 @@ export default defineConfig({
           '**/*.oracle.test.ts',
           '**/*.bench.ts',
           'vite.config.ts',
+          'tools/lint/src/apiReport.test.ts',
           'tools/lint/src/publicApi.test.ts',
           'tools/lint/src/forAwait.test.ts',
           'tools/lint/src/examples.test.ts',
@@ -292,6 +293,7 @@ export default defineConfig({
   ssr: { resolve: { conditions: [...src, 'module', 'node', 'development|production'] } },
   staged: {
     '*.{ts,js,json}': 'vp check --fix',
+    '*.md': 'vp fmt',
   },
   test: {
     // Heavy suites (PngSuite, big base64 inputs) take several seconds when other processes load the
@@ -321,6 +323,17 @@ export default defineConfig({
             'packages/*/{test,src}/**/*.conformance.ts',
             '!packages/*/{test,src}/**/*.browser.test.ts',
           ],
+        },
+      },
+      {
+        extends: true,
+        plugins: [cloudflareTest({ miniflare: { compatibilityDate: '2026-07-01' } })],
+        test: {
+          name: 'workers',
+          benchmark: { include: [] },
+          // Only websockets so far. The conformance tests of timers, charset, rdap, and other
+          // packages fail in workerd, and we haven't found the cause of each failure yet.
+          include: ['packages/websockets/test/*.conformance.ts'],
         },
       },
       {

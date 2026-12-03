@@ -27,11 +27,19 @@ It returns a [PHC string](https://github.com/P-H-C/phc-string-format/blob/master
 
 ## API
 
+<<<<<<< HEAD
 | Function | Returns | Description |
 | --- | --- | --- |
 | `hash(password, options?)` | `Promise<string>` | Hashes a password with a new random salt. |
 | `verify(password, stored, options?)` | `Promise<boolean>` | `true` if the password matches. Compares in constant time. |
 | `needsRehash(stored, options?)` | `boolean` | `true` if `stored` uses fewer iterations than `options.iterations`, a digest other than SHA-256, a salt under 16 bytes, or a hash under 32 bytes. |
+=======
+| Function                             | Returns            | Description                                                                                                                                       |
+| ------------------------------------ | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hash(password, options?)`           | `Promise<string>`  | Hashes a password with a new random salt.                                                                                                         |
+| `verify(password, stored, options?)` | `Promise<boolean>` | `true` if the password matches. Compares in constant time.                                                                                        |
+| `needsRehash(stored, options?)`      | `boolean`          | `true` if `stored` uses fewer iterations than `options.iterations`, a digest other than SHA-256, a salt under 16 bytes, or a hash under 32 bytes. |
+>>>>>>> origin/main
 
 `password` is a `string` or a `Uint8Array`. A string is normalized to NFC and encoded as UTF-8, so `'café'` gives the same hash however the `é` was typed. Bytes are hashed as they are.
 
@@ -40,6 +48,7 @@ It returns a [PHC string](https://github.com/P-H-C/phc-string-format/blob/master
 - the PHC format `hash` writes: `$pbkdf2-sha256$i=600000$<salt>$<hash>`, with an optional `l=<length>` after the iterations, as Rust's pbkdf2 crate can write it;
 - [passlib](https://passlib.readthedocs.io/en/stable/lib/passlib.hash.pbkdf2_digest.html)'s `pbkdf2_sha256`, `pbkdf2_sha512`, and `pbkdf2_sha1` (`$pbkdf2$`) formats.
 
+<<<<<<< HEAD
 The hash length is read from the stored string, so 20-byte and 64-byte hashes from other tools verify too. A stored hash with an empty salt verifies, but `needsRehash` returns `true` for it.
 
 ### Options
@@ -57,6 +66,25 @@ The hash length is read from the stored string, so 20-byte and 64-byte hashes fr
 | `InvalidInputError` | `stored` is a malformed PBKDF2 hash, e.g. a missing field, iterations outside 1 to 2^32 - 1 or with a leading zero, invalid base64, padding, or an `l=` that doesn't match the hash length. |
 | `UnsupportedError` | `stored` is another algorithm's hash, such as `$2b$` (bcrypt), `$argon2id$`, or `$scrypt$`. |
 | `MaxBytesError` | The password is longer than `maxBytes`. Stores the limit in `maxBytes`. |
+=======
+The hash length comes from the stored string, so a 20-byte or 64-byte hash from another tool verifies too. `verify` accepts a stored hash with an empty salt, but `needsRehash` returns `true` for it.
+
+### Options
+
+| Option       | Functions             | Default  | Description                                                                                                                             |
+| ------------ | --------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `iterations` | `hash`, `needsRehash` | `600000` | PBKDF2 iterations to write, or the minimum `needsRehash` accepts. Cloudflare Workers allows at most 100,000.                            |
+| `maxBytes`   | `hash`, `verify`      | `4096`   | Longest password, in UTF-8 bytes after normalization. `Infinity` turns the check off.                                                   |
+| `signal`     | `hash`, `verify`      |          | Rejects with `signal.reason` when aborted. WebCrypto can't stop a derivation that has started, so it runs to the end in the background. |
+
+### Errors
+
+| Error               | Thrown when                                                                                                                                                                                              |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `InvalidInputError` | `stored` is not a well-formed PBKDF2 hash: a missing field, iterations outside 1 to 2^32 - 1 or with a leading zero, a character outside base64, padding, or an `l=` that doesn't match the hash length. |
+| `UnsupportedError`  | `stored` is another algorithm's hash, such as `$2b$` (bcrypt), `$argon2id$`, or `$scrypt$`.                                                                                                              |
+| `MaxBytesError`     | The password is longer than `maxBytes`. The error's `maxBytes` property holds the limit.                                                                                                                 |
+>>>>>>> origin/main
 
 An invalid `iterations` or `maxBytes` option gives a `RangeError`.
 
@@ -64,7 +92,13 @@ An invalid `iterations` or `maxBytes` option gives a `RangeError`.
 
 Deployed Workers reject PBKDF2 with more than 100,000 iterations, so `hash` and `verify` reject with a `NotSupportedError` `DOMException`. Local `wrangler dev` and Miniflare don't have this limit, so code that passes locally can fail once deployed.
 
+<<<<<<< HEAD
 On Workers, pass `iterations: 100_000` to both `hash` and `needsRehash`:
+=======
+`hash` and `verify` reject with that `DOMException` (`error.name === 'NotSupportedError'`), not with a package error.
+
+On Workers, hash with `iterations: 100_000` and check with the same value:
+>>>>>>> origin/main
 
 ```ts
 const options = { iterations: 100_000 };
@@ -139,13 +173,13 @@ Argon2id is stronger than PBKDF2. If you already use bcryptjs or the argon2 pack
 
 Operations per second from `pnpm bench`, higher is better, in Node 24.22.0, on Intel(R) Xeon(R) Processor @ 2.10GHz (4 cores). Each benchmark lists only the libraries that can do the same work, fastest first. The relative speed compares each library with @portable/password, and the bars are scaled to the fastest library.
 
-| Library | Version | Minified and gzipped | Runtime dependencies | Node built-ins | TypeScript types |
-| --- | --- | ---: | ---: | --- | --- |
-| @portable/password | – | 4.2 kB | 5 | none | included |
-| pbkdf2 | 3.1.7 | 22 kB | 43 | `buffer`, `events`, `util` | included |
-| pbkdf2-password | 1.2.1 | 1.5 kB | 2 | `Buffer`, `crypto` | none |
-| `node:crypto` | – | built in | – | Node only | – |
-| `crypto.subtle` | – | built in | – | none | – |
+| Library            | Version | Minified and gzipped | Runtime dependencies | Node built-ins             | TypeScript types |
+| ------------------ | ------- | -------------------: | -------------------: | -------------------------- | ---------------- |
+| @portable/password | –       |               4.2 kB |                    5 | none                       | included         |
+| pbkdf2             | 3.1.7   |                22 kB |                   43 | `buffer`, `events`, `util` | included         |
+| pbkdf2-password    | 1.2.1   |               1.5 kB |                    2 | `Buffer`, `crypto`         | none             |
+| `node:crypto`      | –       |             built in |                    – | Node only                  | –                |
+| `crypto.subtle`    | –       |             built in |                    – | none                       | –                |
 
 Sizes cover the imports in the usage example, or the equivalent imports of each library, bundled for the browser by `scripts/bundle-size.ts`. Runtime dependencies count every package installed with the published package. A library that uses Node built-ins needs polyfills in a browser and the `nodejs_compat` flag in Cloudflare Workers.
 <!-- bench:end -->

@@ -63,13 +63,13 @@ Packages run on ES2022 and on the web APIs listed below. We don't ship polyfills
 For each ES version, the table gives the share of global browser usage that comes from browsers supporting all of its features, and the first Chrome, Firefox, and Safari versions that support them. The data is from caniuse-lite 1.0.30001817 and @mdn/browser-compat-data 8.1.6 as of October 2026. No ES version can reach more than 96.7%, because caniuse counts the remaining usage, from Opera Mini, UC Browser, QQ Browser, Internet Explorer, and browsers it doesn't track, as supporting none of them. The rows don't count top-level await, because no package uses it and MDN lists Safari support before 27 as partial.
 
 | ES version | Usage share | Chrome | Firefox | Safari and iOS |
-| --- | --- | --- | --- | --- |
-| ES2021 | 96.1% | 85 | 79 | 16.4 |
-| ES2022 | 96.0% | 94 | 93 | 16.4 |
-| ES2023 | 94.8% | 110 | 115 | 16.4 |
-| ES2024 | 92.8% | 119 | 128 | 17.4 |
-| ES2025 | 86.6% | 136 | 138 | 26 |
-| ES2026 | 69.5% | 147 | 138 | none |
+| ---------- | ----------- | ------ | ------- | -------------- |
+| ES2021     | 96.1%       | 85     | 79      | 16.4           |
+| ES2022     | 96.0%       | 94     | 93      | 16.4           |
+| ES2023     | 94.8%       | 110    | 115     | 16.4           |
+| ES2024     | 92.8%       | 119    | 128     | 17.4           |
+| ES2025     | 86.6%       | 136    | 138     | 26             |
+| ES2026     | 69.5%       | 147    | 138     | none           |
 
 Safari added regex lookbehind, the last ES2018 feature it lacked, in 16.4, so every version from ES2018 to ES2023 needs Safari 16.4. We chose ES2022 because packages already use its built-ins, such as `Array.prototype.at`, `Object.hasOwn`, and the `cause` option of `Error`, and moving up from ES2021 costs 0.1%. No package uses an ES2023 API. With `lib` set to ES2022, `tsc` rejects `findLast`, `toSorted`, `Promise.withResolvers`, and other newer built-ins in package code. Raise `target` and `lib` when a package needs one of them.
 
@@ -77,15 +77,15 @@ The version table shows when each browser first shipped a feature, not whether i
 
 `tsc` can't reject a web API that is too new, because TypeScript's DOM library declares every web API, however new. These are the newest ones packages use:
 
-| API | Packages | Usage share | Chrome | Firefox | Safari |
-| --- | --- | --- | --- | --- | --- |
-| `crypto.randomUUID` | webhooks | 96.4% | 92 | 95 | 15.4 |
-| `AbortSignal.timeout` | none (the examples pass it as `signal`) | 96.1% | 103 | 100 | 16 |
-| `CompressionStream('deflate-raw')` | compress | 96.0% | 103 | 113 | 16.4 |
-| `Response.json` | rpc | 95.3% | 105 | 115 | 17 |
-| `AbortSignal.any` | dns, queue, rpc, sse | 93.3% | 116 | 124 | 17.4 |
-| WebCrypto X25519 | web-crypto | 90.5% | 133 | 130 | 17 |
-| WebCrypto Ed25519 | arc, dkim, web-crypto | 89.8% | 137 | 129 | 17 |
+| API                                | Packages                                | Usage share | Chrome | Firefox | Safari |
+| ---------------------------------- | --------------------------------------- | ----------- | ------ | ------- | ------ |
+| `crypto.randomUUID`                | webhooks                                | 96.4%       | 92     | 95      | 15.4   |
+| `AbortSignal.timeout`              | none (the examples pass it as `signal`) | 96.1%       | 103    | 100     | 16     |
+| `CompressionStream('deflate-raw')` | compress                                | 96.0%       | 103    | 113     | 16.4   |
+| `Response.json`                    | rpc                                     | 95.3%       | 105    | 115     | 17     |
+| `AbortSignal.any`                  | dns, queue, rpc, sse                    | 93.3%       | 116    | 124     | 17.4   |
+| WebCrypto X25519                   | web-crypto                              | 90.5%       | 133    | 130     | 17     |
+| WebCrypto Ed25519                  | arc, dkim, web-crypto                   | 89.8%       | 137    | 129     | 17     |
 
 Browsers define `crypto.randomUUID` only in a secure context (HTTPS or `localhost`), so on a plain HTTP page `Webhooks.sign` needs an `id`. Chrome 103 to 123 abort an `AbortSignal.timeout` signal with an `AbortError` instead of a `TimeoutError`, so MDN lists full support only from Chrome 124, which lowers the usage share to 92.2%. Cloudflare Workers, Node (22 and later), Bun, and Deno have every API in both tables.
 
@@ -109,23 +109,29 @@ zile reads `exports` and builds the `src` files into the `types` and `default` p
 
 If zile causes problems, removing it takes two steps: commit the `package.json` that `zile publish:prepare` writes, and change the build script to `tsc`.
 
+## API reports
+
+`packages/<name>/api.md` lists the declarations that each public entry point of the package exports, as `tsc` would emit them into `dist/`, without JSDoc or function bodies. A pull request that changes the public API therefore changes an `api.md`, so you can review the new signatures in the diff without reading the implementation. `scripts/api-report.ts` writes the reports. It reads the entry points with the TypeScript checker and emits each declaration with `ts.transpileDeclaration`, which works file by file because every package sets `isolatedDeclarations`. It sorts the declarations by name, so moving an export between modules doesn't change the report. When an export's signature uses a type that the entry point doesn't export, the report lists that type too, under a comment, because the signature can't be read without that type's shape. `./internal` entries are left out, because only other `@portable/*` packages import them.
+
+`pnpm api` rewrites the reports. `tools/lint/src/apiReport.test.ts` fails when a report doesn't match the source. The pre-push hook runs that test through `pnpm check:api`, and CI runs it with the other Node tests.
+
 ## Tests
 
 ### Projects
 
 `vite.config.ts` defines the Vitest projects and assigns each test file in a package's `test/` directory to projects by its suffix. `test/` is its own private workspace package, so the libraries a package's tests compare against are dev dependencies there and never appear in the published `package.json`. Tests import the package by name, which resolves through its `exports` map to source because `vite.config.ts` and `tsconfig.base.json` add the `src` condition. `pnpm check:types` type-checks them with Node and Vite types through `tsconfig.test.json`.
 
-| Suffix | Runs in | Purpose |
-| --- | --- | --- |
-| `*.conformance.ts` | Node and browsers | Behavior every runtime must share. Most tests go here. |
-| `*.test.ts` | Node | Tests that need only one runtime. |
-| `*.browser.test.ts` | Browsers | Browser-only behavior. |
-| `*.oracle.test.ts` | Node | Byte-for-byte comparison with the library a package replaces. |
-| `*.bench.ts` | Node | Benchmarks against that library. |
+| Suffix              | Runs in                                       | Purpose                                                       |
+| ------------------- | --------------------------------------------- | ------------------------------------------------------------- |
+| `*.conformance.ts`  | Node and browsers, and workerd for websockets | Behavior every runtime must share. Most tests go here.        |
+| `*.test.ts`         | Node                                          | Tests that need only one runtime.                             |
+| `*.browser.test.ts` | Browsers                                      | Browser-only behavior.                                        |
+| `*.oracle.test.ts`  | Node                                          | Byte-for-byte comparison with the library a package replaces. |
+| `*.bench.ts`        | Node                                          | Benchmarks against that library.                              |
 
 The `browser` project uses Vitest browser mode with Playwright and runs Chromium, Firefox, and WebKit. Browser mode runs every test file on the page's main thread, so the project also runs `tools/worker/src/conformance.browser.test.ts`, which runs every `*.conformance.ts` file again inside a dedicated module worker. Vitest has no option for this, so `tools/worker/src/worker.ts` sets up the worker state that Vitest's browser tester sets up on the page and runs each file with Vitest's own runner, `expect`, and `vi`. One worker collects the test names of every file, and the page declares one test for each, so a failure in the worker is reported as a failed page test with the worker's error. Each file then runs in a fresh worker. An error outside a test, such as an unhandled rejection or a failed hook, fails the file's suite. `-t` filters these tests by their page names, which start with the file path, such as `-t "packages/lines/"`. A worker that sends nothing for 60 s, or for twice the timeout of the test it started if that is longer, fails its file. In WebKit, a file whose worker stops responding runs once more in a new worker before it fails, because WebKit's `ReadableStreamDefaultReader.releaseLock()` can deadlock the thread it runs on (see [papercuts.md](papercuts.md)).
 
-The conformance tests don't run in Workers yet, because @cloudflare/vitest-pool-workers supports Vitest 4 and Vite+ ships Vitest 5. Instead, `pnpm test:workers` runs `tools/workers/src/run.ts`, which bundles every entry point of every package except `@portable/streams/node` into one Worker and runs it in workerd through Miniflare. Loading the bundle fails if a module creates an `AbortController`, sets a timer, or generates random values at the top level, because workerd refuses those outside a handler. The Worker's `fetch` handler then runs the checks in `tools/workers/src/checks.ts`. Each check calls one package with input that makes it use its platform APIs, such as `CompressionStream`, `crypto.subtle`, `MessageChannel`, and `WebSocketPair`. Miniflare runs workerd without the limits of a deployed Worker, such as the 100,000-iteration cap on PBKDF2.
+The `workers` project runs the conformance tests of websockets in workerd with @cloudflare/vitest-plugin, which starts workerd through Miniflare and runs each test file there with Vitest's runner. The other packages' conformance tests don't run there yet. When we ran all of them in workerd, tests failed in timers, charset, rdap, and other packages, and we haven't found the cause in each package yet. The plugin has vitest as a peer dependency. As the vite-plus README recommends, `overrides` in `pnpm-workspace.yaml` aliases every `vite` to @voidzero-dev/vite-plus-core and pins every `vitest` to the version that vite-plus bundles, so pnpm installs one copy of vitest for both vite-plus and the plugin. With two copies, the test files and the runner in workerd each had their own Vitest, and every file failed before its first test. `pnpm test:workers` runs that project after `tools/workers/src/run.ts`, which bundles every entry point of every package except `@portable/streams/node` into one Worker and runs it in workerd through Miniflare. Loading the bundle fails if a module creates an `AbortController`, sets a timer, or generates random values at the top level, because workerd refuses those outside a handler. The Worker's `fetch` handler then runs the checks in `tools/workers/src/checks.ts`. Each check calls one package with input that makes it use its platform APIs, such as `CompressionStream`, `crypto.subtle`, `MessageChannel`, and `WebSocketPair`. Miniflare runs workerd without the limits of a deployed Worker, such as the 100,000-iteration cap on PBKDF2.
 
 Test helpers build and read streams by hand instead of using `ReadableStream.from` or `for await` over a stream, because Chromium has no `ReadableStream.from` and Safari before 27 has neither. The missing `ReadableStream.from` made the first browser run of @portable/lines fail in Chromium 141.
 
@@ -156,18 +162,18 @@ Run them with `pnpm bench`, which builds every package first and sets `BENCH_DIS
 
 Git hooks run the checks before each commit and push. `pnpm install` installs the hooks through `vp config`. Their scripts are in `.vite-hooks/`, and each one runs the following:
 
-| Hook | Runs |
-| --- | --- |
-| pre-commit | `vp staged`, which runs `vp check --fix` on staged files |
-| pre-push | `vp check`, `pnpm check:prose`, and `pnpm check:types`, then the Node tests affected by changes since `origin/main` (`pnpm test:changed`) |
+| Hook       | Runs                                                                                                                                                        |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| pre-commit | `vp staged`, which runs `vp check --fix` on staged files                                                                                                    |
+| pre-push   | `vp check`, `pnpm check:prose`, `pnpm check:api`, and `pnpm check:types`, then the Node tests affected by changes since `origin/main` (`pnpm test:changed`) |
 
 Browser tests are slower, so you run them on demand (`pnpm test:browser`), and CI runs them before every release. `git push --no-verify` skips the hooks.
 
 ## CI
 
-`.github/workflows/verify.yml` runs on every push to `main`, called by `changesets.yml`, and when someone starts it by hand (`workflow_dispatch`). It runs nine jobs in parallel. `vp check` and `pnpm check:types` run in one job. The Node tests run in two, on Node 24 and Node 26, and the browser tests run in three, in Chromium, Firefox, and WebKit. The conformance tests run in two more with Vitest on Bun and on Deno (`pnpm test:bun`, `pnpm test:deno`), and the last job runs `pnpm test:workers` in workerd. The Bun and Deno jobs fail the run like the others, because compress and png work around the `DecompressionStream` bugs that docs/papercuts.md lists for those runtimes and the rpc tests keep one `BroadcastChannel` open to work around a Deno bug that the same file lists, so every conformance test passes there. A run started by hand with the `fuzz` input also runs `pnpm fuzz` in a tenth job. Unlike the other jobs, that job doesn't fail the run, because each run uses a new seed and can find a bug that no change in the pushed commit caused. Each job has a time limit, so a stalled test run fails within 15 minutes (30 for the fuzz job) instead of running for hours. A page that stops running JavaScript can't fail its own tests, so a watchdog in `vite.config.ts` stops the run when the browser tests report nothing for 4 minutes and lists the test files that were running. `verify.yml` doesn't run on pull requests. It is a reusable workflow, as in the wevm repos, so `changesets.yml` versions and publishes only after the checks pass.
+`.github/workflows/verify.yml` runs on every push to `main`, called by `changesets.yml`, and when someone starts it by hand (`workflow_dispatch`). It runs nine jobs in parallel. `vp check` and `pnpm check:types` run in one job. The Node tests run in two, on Node 24 and Node 26, and the browser tests run in three, in Chromium, Firefox, and WebKit. The conformance tests run in two more with Vitest on Bun and on Deno (`pnpm test:bun`, `pnpm test:deno`). The last job runs `pnpm test:workers`, which runs the workerd checks and then the `workers` project. The Bun and Deno jobs fail the run like the others, because compress and png work around the `DecompressionStream` bugs that docs/papercuts.md lists for those runtimes and the rpc tests keep one `BroadcastChannel` open to work around a Deno bug that the same file lists, so every conformance test passes there. A run started by hand with the `fuzz` input also runs `pnpm fuzz` in a tenth job. Unlike the other jobs, that job doesn't fail the run, because each run uses a new seed and can find a bug that no change in the pushed commit caused. Each job has a time limit, so a stalled test run fails within 15 minutes (30 for the fuzz job) instead of running for hours. A page that stops running JavaScript can't fail its own tests, so a watchdog in `vite.config.ts` stops the run when the browser tests report nothing for 4 minutes and lists the test files that were running. `verify.yml` doesn't run on pull requests on its own. The "Run CI" button in the pull request sidebar starts it on the pull request's head branch, for a change that depends on runtime behavior that the local tests can't cover. It is a reusable workflow, as in the wevm repos, so `changesets.yml` versions and publishes only after the checks pass.
 
-Two more workflows build the docs site with `pnpm --filter @portable/site build`. `site.yml` publishes it to GitHub Pages on every push to `main`. `site-preview.yml` publishes a preview to here.now for a pull request with the `preview` label, and updates it on each later push to that pull request. The "Publish site preview" button in the pull request sidebar runs the same workflow without the label and publishes or updates the preview once per click, and later pushes don't update it. [GitHub PR Buttons](https://github.com/frolic/github-pr-buttons), a Chrome extension, adds the button from the list in `.github/pr-buttons.yml`.
+Two more workflows build the docs site with `pnpm --filter @portable/site build`. `site.yml` publishes it to GitHub Pages on every push to `main`. `site-preview.yml` publishes a preview to here.now for a pull request with the `preview` label, and updates it on each later push to that pull request. The "Publish site preview" button in the pull request sidebar runs the same workflow without the label and publishes or updates the preview once per click, and later pushes don't update it. [GitHub PR Buttons](https://github.com/frolic/github-pr-buttons), a Chrome extension, adds both buttons from the list in `.github/pr-buttons.yml`.
 
 The tests that compare the base64 and hex fallbacks with the native API run only where the runtime has `Uint8Array.toBase64` and `fromHex`. Node 26 has them and Node 24 doesn't, so CI tests both versions. CI doesn't test Node 22, because `engines` requires Node 24 and because Node 22's `DecompressionStream` ignores bytes after the end of a compressed stream, which makes `Compress.decode` accept trailing data.
 
@@ -201,7 +207,11 @@ A package that hashes or signs uses the platform's WebCrypto (`crypto.subtle`) b
 
 ```ts
 type Digest = (hash: Hash, data: Uint8Array<ArrayBuffer>) => Uint8Array | Promise<Uint8Array>;
-type Hmac = (hash: Hash, key: Uint8Array<ArrayBuffer>, data: Uint8Array<ArrayBuffer>) => Uint8Array | Promise<Uint8Array>;
+type Hmac = (
+  hash: Hash,
+  key: Uint8Array<ArrayBuffer>,
+  data: Uint8Array<ArrayBuffer>,
+) => Uint8Array | Promise<Uint8Array>;
 type Hasher = { update(data: Uint8Array): unknown; digest(): Uint8Array | Promise<Uint8Array> };
 ```
 
@@ -216,6 +226,6 @@ Other libraries made this choice in different ways. @octokit/webhooks-methods sh
 ## Planned
 
 - `environments/`, from viem: small apps that install the packed packages and run them in Node, Bun, Deno, Workers, a Vite build, and `tsc` under each `module` setting. They catch packaging mistakes such as a wrong `exports` map, which source-level tests miss.
-- A Workers test project that runs the conformance tests, once a Vitest 5 pool for workerd exists.
+- Every package's conformance tests in the `workers` project, so that `tools/workers/src/checks.ts` can be removed.
 - `size-limit` budgets per entry point, as ox has.
 - `publint` and @arethetypeswrong/cli on each packed package before publishing.

@@ -15,21 +15,30 @@ QuotedPrintable.encode('tere jõgeva'); // 'tere j=C3=B5geva'
 new TextDecoder().decode(QuotedPrintable.decode('tere j=C3=B5geva')); // 'tere jõgeva'
 
 const body = file.stream().pipeThrough(new QuotedPrintable.EncoderStream());
+<<<<<<< HEAD
 const text = response.body!
   .pipeThrough(new QuotedPrintable.DecoderStream())
+=======
+const text = response
+  .body!.pipeThrough(new QuotedPrintable.DecoderStream())
+>>>>>>> origin/main
   .pipeThrough(new TextDecoderStream());
 ```
 
 ## API
 
-| Export | Takes | Returns |
-| --- | --- | --- |
-| `encode(input, options?)` | `Uint8Array` or `string` (encoded as UTF-8) | `string` |
-| `decode(input)` | `string` (read as UTF-8) or `Uint8Array` | `Uint8Array` |
-| `new EncoderStream(options?)` | `Uint8Array` or `string` chunks | a `TransformStream` that emits the encoded text as ASCII bytes |
-| `new DecoderStream(options?)` | `string` or `Uint8Array` chunks | a `TransformStream` that emits the decoded bytes |
+| Export                        | Takes                                       | Returns                                                        |
+| ----------------------------- | ------------------------------------------- | -------------------------------------------------------------- |
+| `encode(input, options?)`     | `Uint8Array` or `string` (encoded as UTF-8) | `string`                                                       |
+| `decode(input)`               | `string` (read as UTF-8) or `Uint8Array`    | `Uint8Array`                                                   |
+| `new EncoderStream(options?)` | `Uint8Array` or `string` chunks             | a `TransformStream` that emits the encoded text as ASCII bytes |
+| `new DecoderStream(options?)` | `string` or `Uint8Array` chunks             | a `TransformStream` that emits the decoded bytes               |
 
+<<<<<<< HEAD
 `encode()` keeps line breaks as they are, so convert a mail body to CRLF first. Pass `binary: true` to escape a lone CR or LF instead.
+=======
+`encode()` keeps line breaks as they are. A lone CR or LF stays a lone CR or LF unless you pass `binary: true`, which escapes it. For a mail body, convert line endings to CRLF before you encode. `encode()` escapes `=`; bytes outside printable ASCII; and a space or tab before a line break or at the end of the input. It also escapes a hyphen that would start a line, so no line of the output can read as a MIME boundary. It inserts soft line breaks (`=` and CRLF) to keep each line within `lineLength`, preferring to break after a space or punctuation, and never breaks inside an escape or a UTF-8 sequence.
+>>>>>>> origin/main
 
 `encode()` escapes `=`, bytes outside printable ASCII, and a space or tab before a line break or at the end. It also escapes a hyphen at the start of a line, so no line reads as a MIME boundary.
 
@@ -42,6 +51,7 @@ The streams give the same output as the functions, however the input is chunked.
 ## Options
 
 `encode` and `EncoderStream` take these options.
+<<<<<<< HEAD
 
 | Option | Default | Description |
 | --- | --- | --- |
@@ -49,6 +59,15 @@ The streams give the same output as the functions, however the input is chunked.
 | `binary` | `false` | Escape a CR or LF that isn't part of a CRLF pair, so a transport that rewrites line endings can't change the data. |
 | `signal` | none | `EncoderStream` and `DecoderStream` only. Aborting errors the stream with `signal.reason` and cancels the source piped into it. |
 
+=======
+
+| Option       | Default | Description                                                                                                                                                                                                |
+| ------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lineLength` | `76`    | Longest line, counting the `=` of a soft line break but not the CRLF. An integer of at least 4, or `false` for no soft line breaks. `encode` and `EncoderStream` throw a `RangeError` for any other value. |
+| `binary`     | `false` | Escape a CR or LF that isn't part of a CRLF pair, so a transport that rewrites line endings can't change the data.                                                                                         |
+| `signal`     | none    | `EncoderStream` and `DecoderStream` only. Aborting errors the stream with `signal.reason` and cancels the source piped into it.                                                                            |
+
+>>>>>>> origin/main
 `decode` takes no options, and `DecoderStream` takes only `signal`.
 
 ## Why use this over libqp and quoted-printable
@@ -98,11 +117,11 @@ Output matches libqp 3.0.1 byte for byte, with web streams instead of Node strea
 
 Operations per second from `pnpm bench`, higher is better, in Node 24.22.0, on Intel(R) Xeon(R) Processor @ 2.10GHz (4 cores). Each benchmark lists only the libraries that can do the same work, fastest first. The relative speed compares each library with @portable/quoted-printable, and the bars are scaled to the fastest library.
 
-| Library | Version | Minified and gzipped | Runtime dependencies | Node built-ins | TypeScript types |
-| --- | --- | ---: | ---: | --- | --- |
-| @portable/quoted-printable | – | 2.3 kB | 3 | none | included |
-| libqp | 3.0.1 | 1.8 kB | 0 | `Buffer`, `stream` | included |
-| quoted-printable | 1.0.1 | 1.1 kB | 1 | none | @types/quoted-printable |
+| Library                    | Version | Minified and gzipped | Runtime dependencies | Node built-ins     | TypeScript types        |
+| -------------------------- | ------- | -------------------: | -------------------: | ------------------ | ----------------------- |
+| @portable/quoted-printable | –       |               2.3 kB |                    3 | none               | included                |
+| libqp                      | 3.0.1   |               1.8 kB |                    0 | `Buffer`, `stream` | included                |
+| quoted-printable           | 1.0.1   |               1.1 kB |                    1 | none               | @types/quoted-printable |
 
 Sizes cover the imports in the usage example, or the equivalent imports of each library, bundled for the browser by `scripts/bundle-size.ts`. Runtime dependencies count every package installed with the published package. A library that uses Node built-ins needs polyfills in a browser and the `nodejs_compat` flag in Cloudflare Workers.
 <!-- bench:end -->

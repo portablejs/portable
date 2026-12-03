@@ -32,10 +32,17 @@ for (const answer of packet.answers) {
 
 `data` is typed by the record's `type`: a string for A, AAAA, CNAME, DNAME, NS, and PTR, and an object for the rest. For a type without a codec here, such as SVCB or HTTPS, `data` is the raw RDATA as a `Uint8Array`.
 
+<<<<<<< HEAD
 Supported types: A, AAAA, CAA, CDNSKEY, CDS, CNAME, DNAME, DNSKEY, DS, HINFO, MX, NAPTR, NS, NSEC, NSEC3, NULL, OPT, PTR, RP, RRSIG, SOA, SRV, SSHFP, TLSA, and TXT. Unnamed types and classes are written `TYPE<n>` and `CLASS<n>` (RFC 3597).
+=======
+Decoded names have no trailing dot and keep the case of the response. The root is `'.'`. A `.` or `\` inside a label is escaped as `\.` or `\\`.
+
+Supported types: A, AAAA, CAA, CDNSKEY, CDS, CNAME, DNAME, DNSKEY, DS, HINFO, MX, NAPTR, NS, NSEC, NSEC3, NULL, OPT, PTR, RP, RRSIG, SOA, SRV, SSHFP, TLSA, and TXT.
+>>>>>>> origin/main
 
 Decoded names have no trailing dot and keep the response's case. The root is `'.'`, and a `.` or `\` inside a label is escaped as `\.` or `\\`.
 
+<<<<<<< HEAD
 TXT strings decode as `Uint8Array`, because TXT data is often binary. Use `new TextDecoder().decode(bytes)` if you know it is text. `encode` writes strings as UTF-8.
 
 `encode` writes names as given, without converting them to punycode, so convert an internationalized name to its `xn--` form first. [@portable/dns](https://portablejs.com/packages/dns) does this for you.
@@ -45,11 +52,19 @@ Defaults: `ttl` is 0, so caches don't store the record; `class` is `IN`; and an 
 `decode` throws `DnsPacket.TruncatedError` when the message ends early, and `DnsPacket.InvalidInputError` when it is malformed, such as a compression loop or record data that doesn't match its length.
 
 `encode` throws `InvalidInputError` for names, addresses, and strings DNS can't represent, and `UnsupportedError` for an EDNS option it can't encode and that has no `data`. Numeric fields aren't range-checked: a value too large for its field is written modulo 2^8, 2^16, or 2^32.
+=======
+`encode` writes names as given, so a non-ASCII name is written as UTF-8 labels and not converted to punycode. Convert an internationalized name to its A-label (`xn--…`) first. [@portable/dns](https://portablejs.com/packages/dns) does this for you.
+
+A record without `ttl` is written with a TTL of 0, which tells caches not to store it. `class` defaults to `IN`. An OPT record defaults to `name: '.'` and `udpPayloadSize: 4096`.
+
+`decode` throws `DnsPacket.TruncatedError` when the message ends early, and `DnsPacket.InvalidInputError` when the message is malformed, such as a compression loop or record data that doesn't match its length. `encode` throws `InvalidInputError` for names, addresses, and strings DNS can't represent, and `UnsupportedError` for an EDNS option it has no encoder for and no `data`. It also throws `InvalidInputError` for a number that isn't an integer in its field's range, such as a `port` above 65535.
+>>>>>>> origin/main
 
 ## Options
 
 `encode(packet, options)`:
 
+<<<<<<< HEAD
 | Option | Default | Description |
 | --- | --- | --- |
 | `compress` | `false` | Compress repeated names with pointers. Useful for responses, rarely for queries. |
@@ -60,30 +75,46 @@ Defaults: `ttl` is 0, so caches don't store the record; `class` is `IN`; and an 
 | Option | Default | Description |
 | --- | --- | --- |
 | `framing` | `'none'` | `'tcp'` reads the 2-byte length first, and throws `TruncatedError` until the whole message has arrived. Bytes after the message are ignored. The next message starts at `2 + ((bytes[0] << 8) | bytes[1])`. |
+=======
+| Option     | Default  | Description                                                                                                                                   |
+| ---------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `compress` | `false`  | Compress repeated names with pointers. This saves space in responses, but queries rarely gain anything from it.                               |
+| `framing`  | `'none'` | `'tcp'` prefixes the message with its 2-byte length, for DNS over TCP or TLS. Throws `InvalidInputError` if the message is over 65,535 bytes. |
+
+`decode(bytes, options)`:
+
+| Option    | Default  | Description                                                                                                                                                                                                         |
+| --------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `framing` | `'none'` | `'tcp'` reads the 2-byte length first, and throws `TruncatedError` until the whole message has arrived. `decode` reads one message and ignores the bytes after it. The next message starts at `2 + ((bytes[0] << 8) | bytes[1])`. |
+>>>>>>> origin/main
 
 ## Types
 
-| Type | Description |
-| --- | --- |
-| `DnsPacket.Packet` | What `encode` takes: header fields, flags, and the four record sections. |
-| `DnsPacket.DecodedPacket` | What `decode` returns. Every field is present, and record data is decoded. |
-| `DnsPacket.Question` | `{ name, type, class?, qu? }`. `DecodedQuestion` is its decoded form. |
-| `DnsPacket.ResourceRecord` | A record to encode. `DecodedResourceRecord` is its decoded form. |
-| `DnsPacket.OptRecord` | The EDNS pseudo-record (RFC 6891). `DecodedOptRecord` is its decoded form. |
-| `DnsPacket.RecordData` | The `data` of each record type, keyed by type. `DecodedRecordData` is its decoded form. |
-| `DnsPacket.EdnsOption` | One option of an OPT record. |
-| `DnsPacket.Flags` | The header flags as booleans. |
-| `DnsPacket.RecordType` | A record type name, such as `A` or `TXT`, or `TYPE` and a number for a type without a name. `UnknownType` is a type with no codec here, whose `data` is the raw RDATA. |
-| `DnsPacket.RecordClass` | A class name, such as `IN`. |
-| `DnsPacket.Opcode` | A header opcode name, such as `QUERY`. |
-| `DnsPacket.Rcode` | A response code name, such as `NXDOMAIN`. |
-| `DnsPacket.OptionCode` | An EDNS option name, such as `CLIENT_SUBNET`. |
+| Type                       | Description                                                                                                                                                            |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DnsPacket.Packet`         | What `encode` takes: header fields, flags, and the four record sections.                                                                                               |
+| `DnsPacket.DecodedPacket`  | What `decode` returns. Every field is present, and record data is decoded.                                                                                             |
+| `DnsPacket.Question`       | `{ name, type, class?, qu? }`. `DecodedQuestion` is its decoded form.                                                                                                  |
+| `DnsPacket.ResourceRecord` | A record to encode. `DecodedResourceRecord` is its decoded form.                                                                                                       |
+| `DnsPacket.OptRecord`      | The EDNS pseudo-record (RFC 6891). `DecodedOptRecord` is its decoded form.                                                                                             |
+| `DnsPacket.RecordData`     | The `data` of each record type, keyed by type. `DecodedRecordData` is its decoded form.                                                                                |
+| `DnsPacket.EdnsOption`     | One option of an OPT record.                                                                                                                                           |
+| `DnsPacket.Flags`          | The header flags as booleans.                                                                                                                                          |
+| `DnsPacket.RecordType`     | A record type name, such as `A` or `TXT`, or `TYPE` and a number for a type without a name. `UnknownType` is a type with no codec here, whose `data` is the raw RDATA. |
+| `DnsPacket.RecordClass`    | A class name, such as `IN`.                                                                                                                                            |
+| `DnsPacket.Opcode`         | A header opcode name, such as `QUERY`.                                                                                                                                 |
+| `DnsPacket.Rcode`          | A response code name, such as `NXDOMAIN`.                                                                                                                              |
+| `DnsPacket.OptionCode`     | An EDNS option name, such as `CLIENT_SUBNET`.                                                                                                                          |
 
 ## Why use this over dns-packet
 
 This package checks names, addresses, and lengths in both directions, where dns-packet writes corrupt packets for some invalid input and reads past bad length fields. It uses `Uint8Array` instead of `Buffer`. Addresses are parsed and formatted by [@portable/ip](https://portablejs.com/packages/ip).
 
+<<<<<<< HEAD
 - `encode` throws `InvalidInputError` for a label over 63 bytes, a TXT string over 255 bytes, or an empty label. dns-packet writes the first two with overflowing length bytes, and an empty label ends the name early.
+=======
+- `encode` throws `InvalidInputError` for a label over 63 bytes, a TXT string over 255 bytes, or an empty label. dns-packet writes the first two with overflowing length bytes, and writes an empty label as a zero length byte, which ends the name early.
+>>>>>>> origin/main
 - Names are checked before any bytes are allocated, and buffers are zero-filled. dns-packet before 5.2.2 could send uninitialized memory (CVE-2021-23386).
 - `decode` requires each record's data to fill its RDLENGTH exactly. dns-packet ignores RDLENGTH for most types, so after one bad record it misreads the rest of the message.
 - `encode` doesn't modify the packet you pass. dns-packet adds empty sections to it and overwrites CAA `flags`.
@@ -107,10 +138,10 @@ This package checks names, addresses, and lengths in both directions, where dns-
 
 Operations per second from `pnpm bench`, higher is better, in Node 24.22.0, on Intel(R) Xeon(R) Processor @ 2.10GHz (4 cores). Each benchmark lists only the libraries that can do the same work, fastest first. The relative speed compares each library with @portable/dns-packet, and the bars are scaled to the fastest library.
 
-| Library | Version | Minified and gzipped | Runtime dependencies | Node built-ins | TypeScript types |
-| --- | --- | ---: | ---: | --- | --- |
-| @portable/dns-packet | – | 7.4 kB | 3 | none | included |
-| dns-packet | 5.6.1 | 8.7 kB | 1 | `buffer` | @types/dns-packet |
+| Library              | Version | Minified and gzipped | Runtime dependencies | Node built-ins | TypeScript types  |
+| -------------------- | ------- | -------------------: | -------------------: | -------------- | ----------------- |
+| @portable/dns-packet | –       |               7.4 kB |                    3 | none           | included          |
+| dns-packet           | 5.6.1   |               8.7 kB |                    1 | `buffer`       | @types/dns-packet |
 
 Sizes cover the imports in the usage example, or the equivalent imports of each library, bundled for the browser by `scripts/bundle-size.ts`. Runtime dependencies count every package installed with the published package. A library that uses Node built-ins needs polyfills in a browser and the `nodejs_compat` flag in Cloudflare Workers.
 <!-- bench:end -->

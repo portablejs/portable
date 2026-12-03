@@ -74,13 +74,13 @@ Some objects keep running after you create them, such as an SMTP client, a queue
 
 Function names use these verbs:
 
-| Verb | What it does | Example |
-| --- | --- | --- |
-| `encode`, `decode` | Converts a value to bytes or text, and back. | `Base64.encode(bytes)` |
-| `parse` | Reads a value out of bytes, with no function for the other direction. | `ImageSize.parse(bytes)` |
-| `parse`, `format` | Reads and writes a text syntax such as an address list. | `MimeHeaders.parseAddresses(text)` |
-| `…Stream` suffix | Reads its input from a stream, or returns its output as one. | `ImageSize.parseStream(stream)` |
-| `…Sync` suffix | Is the sync version of an async function. | |
+| Verb               | What it does                                                          | Example                            |
+| ------------------ | --------------------------------------------------------------------- | ---------------------------------- |
+| `encode`, `decode` | Converts a value to bytes or text, and back.                          | `Base64.encode(bytes)`             |
+| `parse`            | Reads a value out of bytes, with no function for the other direction. | `ImageSize.parse(bytes)`           |
+| `parse`, `format`  | Reads and writes a text syntax such as an address list.               | `MimeHeaders.parseAddresses(text)` |
+| `…Stream` suffix   | Reads its input from a stream, or returns its output as one.          | `ImageSize.parseStream(stream)`    |
+| `…Sync` suffix     | Is the sync version of an async function.                             |                                    |
 
 Functions throw these errors:
 

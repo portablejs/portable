@@ -27,8 +27,9 @@ for await (const row of Streams.toAsyncIterable(rows)) {
   console.log(row.email);
 }
 
-const body = Streams.fromIterable(users)
-  .pipeThrough(new Csv.EncoderStream({ header: ['id', 'email'] }));
+const body = Streams.fromIterable(users).pipeThrough(
+  new Csv.EncoderStream({ header: ['id', 'email'] }),
+);
 return new Response(body, { headers: { 'content-type': 'text/csv' } });
 ```
 
@@ -51,6 +52,7 @@ const rows = Csv.decode(text, { header: ['id', 'email'] });
 - Spaces and tabs after a closing quote are skipped.
 - A quote in the middle of a field is read as text, so `5" pipe` decodes to `5" pipe`.
 
+<<<<<<< HEAD
 | Option | Default | Description |
 | --- | --- | --- |
 | `delimiter` | `','` | Field separator, one character. `'\t'` reads TSV. |
@@ -63,12 +65,26 @@ const rows = Csv.decode(text, { header: ['id', 'email'] });
 | `signal` | | `DecoderStream` only. Aborting errors the stream with `signal.reason` and cancels the source piped into it. |
 
 `decode` throws these errors, and `DecoderStream` fails with them. Messages give the row number, counting from 1 and including the header and skipped empty lines. It can differ from the line number when a quoted field has a line break.
+=======
+| Option             | Default    | Description                                                                                                                                                                                                            |
+| ------------------ | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `delimiter`        | `','`      | Field separator, one character. `'\t'` reads TSV.                                                                                                                                                                      |
+| `quote`            | `'"'`      | Quote character, one character, or `false` to read quotes as text (TSV without quoting).                                                                                                                               |
+| `header`           | `false`    | `true` reads column names from the first row. An array gives the names for input with no header row. A repeated name throws `InvalidInputError`.                                                                       |
+| `relaxColumnCount` | `false`    | Accept rows whose field count differs from the first row's or the header's. With `header`, the missing keys of a short row are left out and the extra fields of a long row are dropped.                                |
+| `skipEmpty`        | `true`     | Drop lines with no characters. `false` reads each as a row with one empty field.                                                                                                                                       |
+| `maxLength`        | `Infinity` | Longest row, in UTF-16 code units of input text, not counting the line break. The stream fails as soon as an unfinished row is longer than the limit, so a missing closing quote can't make it buffer the whole input. |
+| `encoding`         | `'utf-8'`  | `TextDecoder` label for byte input, such as `'windows-1252'` or `'utf-16le'`. Invalid bytes are replaced with U+FFFD.                                                                                                  |
+| `signal`           |            | `DecoderStream` only. Aborting errors the stream with `signal.reason` and cancels the source piped into it.                                                                                                            |
 
-| Error | When |
-| --- | --- |
+`decode` throws these errors, and `DecoderStream` fails with them. Their messages give the row number, counting from 1, including the header row and skipped empty lines. A quoted line break doesn't start a new row, so the row number can differ from the line number.
+>>>>>>> origin/main
+
+| Error                   | When                                                                                                                   |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | `Csv.InvalidInputError` | Text after a closing quote, a row with a different field count (unless `relaxColumnCount`), or a repeated header name. |
-| `Csv.TruncatedError` | The input ends inside a quoted field. |
-| `Csv.MaxLengthError` | A row is longer than `maxLength`, which the error stores. |
+| `Csv.TruncatedError`    | The input ends inside a quoted field.                                                                                  |
+| `Csv.MaxLengthError`    | A row is longer than `maxLength`, which the error stores.                                                              |
 
 A bad option, such as a two-character delimiter or a negative `maxLength`, throws `RangeError`.
 
@@ -76,12 +92,17 @@ A bad option, such as a two-character delimiter or a negative `maxLength`, throw
 
 `Csv.encode(rows, options)` returns the CSV text. `new Csv.EncoderStream(options)` is a `TransformStream<Row, Uint8Array>` that emits one chunk of UTF-8 bytes per row, plus the header row in the first chunk.
 
+<<<<<<< HEAD
 A row is an array of values or an object keyed by column name. Numbers, booleans, and bigints are written with `String()`, a `Date` with `toISOString()`, and `null` and `undefined` as an empty field.
+=======
+A row is an array of values or an object keyed by column name. Strings are written unchanged. Numbers, booleans, and bigints are written with `String()`, a `Date` with `toISOString()`, and `null` and `undefined` as an empty field. `encode` throws `InvalidInputError` for any other value, for an invalid `Date`, and for an object row after array rows unless `header` is an array. `encode` writes an array row after object rows as is and doesn't check its length against the columns. `encode` throws a `TypeError` for `header: true` with array rows, because array rows have no keys to take the column names from.
+>>>>>>> origin/main
 
 `encode` throws `InvalidInputError` for any other value, an invalid `Date`, or an object row after array rows (unless `header` is an array). It throws a `TypeError` for `header: true` with array rows. Array rows after object rows aren't checked against the columns.
 
 A field is quoted only when it contains the delimiter, the quote, CR, or LF. A row of one empty field is written as `""`, so it isn't read back as an empty line. Every row ends with `newline`, including the last.
 
+<<<<<<< HEAD
 | Option | Default | Description |
 | --- | --- | --- |
 | `delimiter` | `','` | Field separator, one character. |
@@ -91,6 +112,17 @@ A field is quoted only when it contains the delimiter, the quote, CR, or LF. A r
 | `bom` | `false` | Start with a byte order mark, which Excel needs to read UTF-8. |
 | `escapeFormulas` | `false` | Prefix fields starting with `=`, `+`, `-`, `@`, tab, or CR with `'` and quote them, so spreadsheets don't run them as formulas ([CSV injection](https://owasp.org/www-community/attacks/CSV_Injection)). Numbers too, so `-5` is written as `"'-5"`. |
 | `signal` | | `EncoderStream` only. Aborting errors the stream with `signal.reason` and cancels the source piped into it. |
+=======
+| Option           | Default  | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ---------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `delimiter`      | `','`    | Field separator, one character.                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `quote`          | `'"'`    | Quote character, or `false` to never quote. With `false`, a field that needs quotes throws `InvalidInputError`.                                                                                                                                                                                                                                                                                                                                                        |
+| `newline`        | `'\r\n'` | `'\r\n'` or `'\n'`.                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `header`         | `false`  | `true` writes the first object row's keys as a header row. An array is written as the header row, even with no rows. Each object row's values are then read by those names, in that order. Without a header, object rows are written in the first row's key order. A key missing from a row is written as an empty field. A key that isn't in the column list (the array, or the first row's keys) is not written, so pass an array when rows can have different keys. |
+| `bom`            | `false`  | Start with a byte order mark, which Excel needs to read UTF-8.                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `escapeFormulas` | `false`  | Prefix fields starting with `=`, `+`, `-`, `@`, tab, or CR with `'` and quote them, so spreadsheets don't run them as formulas ([CSV injection](https://owasp.org/www-community/attacks/CSV_Injection)). This includes numbers, so `-5` is written as `"'-5"`.                                                                                                                                                                                                         |
+| `signal`         |          | `EncoderStream` only. Aborting errors the stream with `signal.reason` and cancels the source piped into it.                                                                                                                                                                                                                                                                                                                                                            |
+>>>>>>> origin/main
 
 ## Why use this over csv-parse, papaparse, and fast-csv
 
@@ -126,12 +158,12 @@ The benchmarks use 5,000 rows (500 kB) of quoted text, prices, and dates.
 
 Operations per second from `pnpm bench`, higher is better, in Node 24.22.0, on Intel(R) Xeon(R) Processor @ 2.10GHz (4 cores). Each benchmark lists only the libraries that can do the same work, fastest first. The relative speed compares each library with @portable/csv, and the bars are scaled to the fastest library.
 
-| Library | Version | Minified and gzipped | Runtime dependencies | Node built-ins | TypeScript types |
-| --- | --- | ---: | ---: | --- | --- |
-| @portable/csv | – | 2.5 kB | 3 | none | included |
-| csv-parse or csv-stringify | 7.0.3 | 10 kB | 1 | `Buffer` | included |
-| papaparse | 5.7.0 | 7.0 kB | 0 | none | @types/papaparse |
-| fast-csv | 5.0.8 | 6.9 kB | 1 | `Buffer`, `fs`, `stream`, `string_decoder`, `util` | included |
+| Library                    | Version | Minified and gzipped | Runtime dependencies | Node built-ins                                     | TypeScript types |
+| -------------------------- | ------- | -------------------: | -------------------: | -------------------------------------------------- | ---------------- |
+| @portable/csv              | –       |               2.5 kB |                    3 | none                                               | included         |
+| csv-parse or csv-stringify | 7.0.3   |                10 kB |                    1 | `Buffer`                                           | included         |
+| papaparse                  | 5.7.0   |               7.0 kB |                    0 | none                                               | @types/papaparse |
+| fast-csv                   | 5.0.8   |               6.9 kB |                    1 | `Buffer`, `fs`, `stream`, `string_decoder`, `util` | included         |
 
 Sizes cover the imports in the usage example, or the equivalent imports of each library, bundled for the browser by `scripts/bundle-size.ts`. Runtime dependencies count every package installed with the published package. A library that uses Node built-ins needs polyfills in a browser and the `nodejs_compat` flag in Cloudflare Workers.
 <!-- bench:end -->

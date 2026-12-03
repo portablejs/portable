@@ -19,7 +19,11 @@ const message: Mail.Message = {
   html: '<p>Tere! Aruanne on lisatud.</p><img src="cid:logo">',
   attachments: [
     { content: logoBytes, contentType: 'image/png', cid: 'logo' },
-    { content: (await fetch(reportUrl)).body!, filename: 'aruanne.pdf', contentType: 'application/pdf' },
+    {
+      content: (await fetch(reportUrl)).body!,
+      filename: 'aruanne.pdf',
+      contentType: 'application/pdf',
+    },
   ],
 };
 
@@ -33,6 +37,7 @@ Attachments are read only as you read the message, so a large attachment is neve
 
 ## API
 
+<<<<<<< HEAD
 | Export | Description |
 | --- | --- |
 | `encodeStream(message, options?)` | Returns the message as a `ReadableStream<Uint8Array>` with CRLF line breaks. Throws `InvalidInputError`, `TypeError`, or `RangeError` for an invalid message before it reads any content. |
@@ -58,6 +63,33 @@ Attachments are read only as you read the message, so a large attachment is neve
 `Content` is a `string`, `Uint8Array`, `Blob` (including `File`), or `ReadableStream<Uint8Array>`. An attachment takes its file name from a `File` and its content type from a `Blob`.
 
 Attachments with a `cid` go into `multipart/related` beside the HTML body. Other attachments, and all attachments if there is no HTML body, go into `multipart/mixed`. An image with a `cid` is `inline` by default, and everything else is `attachment`.
+=======
+| Export                                                                                                                        | Description                                                                                                                                                                                                                                                                                                |
+| ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `encodeStream(message, options?)`                                                                                             | Returns the message as a `ReadableStream<Uint8Array>` with CRLF line breaks. If the message can't be written, `encodeStream` throws `InvalidInputError`, `TypeError`, or `RangeError` when it is called, before it reads any content.                                                                      |
+| `envelope(message)`                                                                                                           | Returns `{ from, to }`: the first `From` address (else `Sender`) and every `To`, `Cc`, and `Bcc` address once, with group members in place of groups. Throws `InvalidInputError` if the message has neither a `From` nor a `Sender` address. The result has the fields `Smtp.send` takes for the envelope. |
+| `InvalidInputError`                                                                                                           | Thrown for an address, header name, content type, file name, or `Date` that can't be written, and for a name in `headers` of a field that `encodeStream` writes itself, such as `From`.                                                                                                                    |
+| `Message`, `Attachment`, `Part`, `Content`, `Addresses`, `Mailbox`, `HeaderFields`, `TransferEncoding`, `Envelope`, `Instant` | Types.                                                                                                                                                                                                                                                                                                     |
+
+### Message
+
+| Field                                   | Type                        | Description                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| --------------------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `from`, `sender`, `to`, `cc`, `replyTo` | `Addresses`                 | An address list as text (`'Mari <mari@example.com>, b@example.com'`), a `{ name?, address }`, or a list of either. Groups are allowed in text.                                                                                                                                                                                                                                                                                            |
+| `bcc`                                   | `Addresses`                 | Read by `envelope`. `encodeStream` writes the header only with `keepBcc`.                                                                                                                                                                                                                                                                                                                                                                 |
+| `subject`                               | `string`                    | Encoded as RFC 2047 words when it isn't printable ASCII.                                                                                                                                                                                                                                                                                                                                                                                  |
+| `messageId`, `inReplyTo`                | `string`                    | Angle brackets are added if missing. The default Message-ID is a random ID at the `From` domain, or at `localhost` if there is no `From`.                                                                                                                                                                                                                                                                                                 |
+| `references`                            | `string \| string[]`        | Message IDs separated by whitespace.                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `date`                                  | `Date \| Instant \| string` | Defaults to now. A `Date`, a `Temporal.Instant`, or a `Temporal.ZonedDateTime` is written in UTC, as `Tue, 2 Jan 2024 03:04:05 +0000`. A string is written as given.                                                                                                                                                                                                                                                                      |
+| `text`, `amp`, `html`                   | `Content`                   | The bodies, written as `multipart/alternative` in that order. An empty string counts as no body. If there is no body, `encodeStream` writes an empty `text/plain` body.                                                                                                                                                                                                                                                                   |
+| `alternatives`                          | `Part[]`                    | More alternatives after the HTML, each `{ content, contentType, headers?, transferEncoding? }`. `encodeStream` writes a string `content` as UTF-8 regardless of `charset`, so include `charset=utf-8` in a text `contentType`.                                                                                                                                                                                                            |
+| `attachments`                           | `Attachment[]`              | Each `{ content, filename?, contentType?, cid?, disposition?, headers?, transferEncoding? }`.                                                                                                                                                                                                                                                                                                                                             |
+| `headers`                               | `HeaderFields`              | Extra header fields, written first, in order. A list value is written as one field per value. These headers, and the `headers` of a `Part` or `Attachment`, can't include a field that `encodeStream` writes itself, such as `From`, `Subject`, `Message-ID`, `Date`, or `Content-Type`. `encodeStream` throws `InvalidInputError` for such a name. Line breaks in a value become spaces, and non-ASCII text is written as encoded words. |
+
+`Content` is a `string`, `Uint8Array`, `Blob` (including `File`), or `ReadableStream<Uint8Array>`. An attachment takes its file name from a `File` and its content type from a `Blob`.
+
+If the message has an HTML body, attachments with a `cid` go into `multipart/related` beside it. Other attachments go into `multipart/mixed`, and so do attachments with a `cid` if there is no HTML body. An image with a `cid` defaults to `Content-Disposition: inline`, everything else to `attachment`.
+>>>>>>> origin/main
 
 Text bodies are `7bit` if every line is ASCII and at most 76 characters. Otherwise they are `quoted-printable` for mostly Latin text and `base64` for the rest. A body from a stream or `Blob` can't be scanned first, so it is `quoted-printable`.
 
@@ -65,12 +97,21 @@ Attachments are `base64`, except `message/*`, which is `8bit`. Line breaks in `7
 
 ### Options
 
+<<<<<<< HEAD
 | Option | Default | Description |
 | --- | --- | --- |
 | `boundary` | `'=_'`, 16 random hex digits, `'_'` | The prefix of every multipart boundary, followed by the multipart's position among all parts, counted from 1. Up to 60 characters from RFC 2046's `bchars`. Throws `RangeError` for any other value. |
 | `charset` | UTF-8 | A `CharsetEncoder` (`{ name, encode(text) }`) for encoded words and for string `text`, `amp`, and `html`. [@portable/charset](https://portablejs.com/packages/charset) has one for each of its charsets. |
 | `keepBcc` | `false` | Write the `Bcc` header, for a transport such as sendmail that reads recipients from it. |
 | `signal` | | Aborting errors the result with `signal.reason` and cancels every unread content stream. |
+=======
+| Option     | Default                             | Description                                                                                                                                                                                                                                                                                                             |
+| ---------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `boundary` | `'=_'`, 16 random hex digits, `'_'` | The start of every multipart boundary. Each boundary is this value followed by the position of its multipart among all parts, leaves included, counted from 1 in the order the parts are written. It can have up to 60 characters from RFC 2046's `bchars`, and `encodeStream` throws `RangeError` for any other value. |
+| `charset`  | UTF-8                               | A `CharsetEncoder` (`{ name, encode(text) }`) for encoded words and for `text`, `amp`, and `html` given as strings, for mail that has to use another charset. [@portable/charset](https://portablejs.com/packages/charset) loads a `CharsetEncoder` for each of its charsets.                                           |
+| `keepBcc`  | `false`                             | Write the `Bcc` header, for a transport such as sendmail that reads recipients from it.                                                                                                                                                                                                                                 |
+| `signal`   |                                     | Aborting it errors the result with `signal.reason` and cancels every content stream not yet read.                                                                                                                                                                                                                       |
+>>>>>>> origin/main
 
 To get the same bytes on every run, e.g. in tests, set `boundary`, `messageId`, and `date`.
 
@@ -105,7 +146,12 @@ const field = await Dkim.sign(raw, {
 });
 await Smtp.send(
   { ...Mail.envelope(message), message: Bytes.concat([new TextEncoder().encode(field), raw]) },
-  { connect, host: 'smtp.example.com', auth: { user: 'mari@example.com', pass: env.SMTP_PASSWORD }, signal },
+  {
+    connect,
+    host: 'smtp.example.com',
+    auth: { user: 'mari@example.com', pass: env.SMTP_PASSWORD },
+    signal,
+  },
 );
 ```
 
@@ -113,18 +159,18 @@ Without DKIM, pass the stream from `Mail.encodeStream(message)` straight to `Smt
 
 ## Types
 
-| Type | Description |
-| --- | --- |
-| `Mail.Message` | A message to encode. Every field is optional. |
-| `Mail.Addresses` | An address list as text, a `Mailbox`, or a list of either. |
-| `Mail.Mailbox` | `{ name?, address }`. |
-| `Mail.Content` | Text, bytes, a `Blob`, or a byte stream, for a body or an attachment. |
-| `Mail.Attachment` | A file attached to the message, or an inline image the HTML refers to as `cid:<cid>`. |
-| `Mail.Part` | An alternative body, such as a calendar invitation. |
-| `Mail.HeaderFields` | Extra header fields by name, with a list for repeated fields. |
-| `Mail.TransferEncoding` | `'7bit'`, `'8bit'`, `'quoted-printable'`, or `'base64'`. |
-| `Mail.Envelope` | `{ from, to }`, what `envelope` returns. |
-| `Mail.Instant` | `Timers.Instant`: a `Date`, or any object with `epochMilliseconds`, such as a `Temporal.Instant` or `Temporal.ZonedDateTime`. |
+| Type                    | Description                                                                                                                   |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `Mail.Message`          | A message to encode. Every field is optional.                                                                                 |
+| `Mail.Addresses`        | An address list as text, a `Mailbox`, or a list of either.                                                                    |
+| `Mail.Mailbox`          | `{ name?, address }`.                                                                                                         |
+| `Mail.Content`          | Text, bytes, a `Blob`, or a byte stream, for a body or an attachment.                                                         |
+| `Mail.Attachment`       | A file attached to the message, or an inline image the HTML refers to as `cid:<cid>`.                                         |
+| `Mail.Part`             | An alternative body, such as a calendar invitation.                                                                           |
+| `Mail.HeaderFields`     | Extra header fields by name, with a list for repeated fields.                                                                 |
+| `Mail.TransferEncoding` | `'7bit'`, `'8bit'`, `'quoted-printable'`, or `'base64'`.                                                                      |
+| `Mail.Envelope`         | `{ from, to }`, what `envelope` returns.                                                                                      |
+| `Mail.Instant`          | `Timers.Instant`: a `Date`, or any object with `epochMilliseconds`, such as a `Temporal.Instant` or `Temporal.ZonedDateTime`. |
 
 ## Why use this over nodemailer
 
@@ -176,10 +222,10 @@ These nodemailer options have no equivalent:
 
 Operations per second from `pnpm bench`, higher is better, in Node 24.22.0, on Intel(R) Xeon(R) Processor @ 2.10GHz (4 cores). Each benchmark lists only the libraries that can do the same work, fastest first. The relative speed compares each library with @portable/mail, and the bars are scaled to the fastest library.
 
-| Library | Version | Minified and gzipped | Runtime dependencies | Node built-ins | TypeScript types |
-| --- | --- | ---: | ---: | --- | --- |
-| @portable/mail | – | 13 kB | 8 | none | included |
-| nodemailer | 10.2.1 | 39 kB | 0 | `Buffer`, `crypto`, `dns`, `fs`, `http`, `https`, `net`, `os`, `path`, `stream`, `url`, `util`, `zlib` | none |
+| Library        | Version | Minified and gzipped | Runtime dependencies | Node built-ins                                                                                         | TypeScript types |
+| -------------- | ------- | -------------------: | -------------------: | ------------------------------------------------------------------------------------------------------ | ---------------- |
+| @portable/mail | –       |                13 kB |                    8 | none                                                                                                   | included         |
+| nodemailer     | 10.2.1  |                39 kB |                    0 | `Buffer`, `crypto`, `dns`, `fs`, `http`, `https`, `net`, `os`, `path`, `stream`, `url`, `util`, `zlib` | none             |
 
 Sizes cover the imports in the usage example, or the equivalent imports of each library, bundled for the browser by `scripts/bundle-size.ts`. Runtime dependencies count every package installed with the published package. A library that uses Node built-ins needs polyfills in a browser and the `nodejs_compat` flag in Cloudflare Workers.
 <!-- bench:end -->

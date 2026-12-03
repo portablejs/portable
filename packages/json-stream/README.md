@@ -23,6 +23,7 @@ for await (const { value } of Streams.toAsyncIterable(matches)) {
 
 ## `DecoderStream`
 
+<<<<<<< HEAD
 A `TransformStream<Uint8Array | string, { path, value }>` that emits each value matching one of the JSONPath expressions. `path` holds the keys and array indexes from the root to the value.
 
 Only matched values are built, so memory use depends on the size of a match, not the document. The input may hold several top-level values separated by whitespace, and `path` doesn't say which one a match came from.
@@ -40,12 +41,28 @@ The stream fails with `InvalidInputError` on malformed JSON, and with `Truncated
 Returns a `ReadableStream<Uint8Array>` of UTF-8 JSON text for a value whose parts may still be loading. The output starts before the slow parts are ready.
 
 Promises are awaited, functions are called with no arguments, and `ReadableStream`s and async iterables are written as arrays. Sync iterables, such as generators and `Set`, are not expanded, so convert them with `Array.from` first.
+=======
+A `TransformStream<Uint8Array | string, { path, value }>` that emits each value found at one of the given JSONPath expressions. Only matched values are built. The rest of the document is checked for syntax and dropped, so memory use depends on the size of a match, not of the document. `path` holds the keys and array indexes from the root to the value. The input may hold several top-level values separated by whitespace. `path` doesn't include which top-level value a match came from.
+
+| Option      | Default    | Description                                                                                                                                                                                                                                                                                                                                                   |
+| ----------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `paths`     | `['$']`    | JSONPath expressions. Supported: `$`, `.name`, `['name']`, `[0]`, `.*`, `[*]`, and `..` before any of them. The constructor throws a `RangeError` for any other expression. A nested match is emitted before the value that contains it. The default `['$']` emits each top-level value whole, like `JSON.parse`, so pass a narrower path to keep memory low. |
+| `maxLength` | `Infinity` | Longest matched value, in UTF-16 code units of its JSON text. The stream buffers each matched value until the value ends, and fails with `MaxLengthError` as soon as a buffered value grows past the limit. Values outside `paths` are never buffered.                                                                                                        |
+| `signal`    | none       | Aborting errors the stream with `signal.reason` and cancels the source piped into it.                                                                                                                                                                                                                                                                         |
+
+The stream fails with `InvalidInputError` on malformed JSON, with `TruncatedError` when the input ends inside a value, and with `MaxLengthError` when a matched value is longer than `maxLength`. The `MaxLengthError` stores the limit in `maxLength`. The `InvalidInputError` message gives the offset, in UTF-16 code units of the decoded text. A structural error inside a matched value is reported when that value ends. Empty input emits nothing and doesn't fail.
+
+## `encodeStream`
+
+Returns a `ReadableStream<Uint8Array>` with the UTF-8 JSON text of a value whose parts may still be loading. Promises are awaited, functions are called with no arguments, and `ReadableStream`s and async iterables are written as arrays. Sync iterables such as generators and `Set` are not expanded, so convert them with `Array.from` first. Output pauses at each unresolved value until the value is ready, so you can read the start of the document before the rest has loaded. Cancelling the output cancels nested streams and calls `return()` on nested iterators.
+>>>>>>> origin/main
 
 ```ts
 const body = JsonStream.encodeStream({ user: getUser(id), posts: db.posts.cursor() });
 return new Response(body, { headers: { 'content-type': 'application/json' } });
 ```
 
+<<<<<<< HEAD
 | Option | Default | Description |
 | --- | --- | --- |
 | `replacer` | none | As in `JSON.stringify`: a function, which receives resolved values, or a list of keys. |
@@ -55,6 +72,15 @@ return new Response(body, { headers: { 'content-type': 'application/json' } });
 The text matches `JSON.stringify` of the resolved tree. The stream is empty if the root resolves to `undefined` or a symbol.
 
 If a promise rejects, a function throws, or a nested stream errors, the output fails with that error. A circular structure or a `BigInt` fails it with a `TypeError`.
+=======
+| Option     | Default | Description                                                                                  |
+| ---------- | ------- | -------------------------------------------------------------------------------------------- |
+| `replacer` | none    | As in `JSON.stringify`: a function or a list of keys. The function receives resolved values. |
+| `space`    | none    | As in `JSON.stringify`.                                                                      |
+| `signal`   | none    | Aborting errors the output with `signal.reason` and cancels nested streams and iterators.    |
+
+The text matches what `JSON.stringify` gives for the resolved tree. The stream is empty if the root resolves to `undefined` or a symbol, or is a function that returns `undefined`. If a promise rejects, a function throws, or a nested stream errors, the output fails with that error. The output fails with a `TypeError` on a circular structure or a `BigInt`.
+>>>>>>> origin/main
 
 ## Why use this over JSONStream, stream-json, and json-stream-stringify
 
@@ -91,14 +117,14 @@ Those libraries are Node streams. This package uses a `TransformStream` and a `R
 
 Operations per second from `pnpm bench`, higher is better, in Node 24.22.0, on Intel(R) Xeon(R) Processor @ 2.10GHz (4 cores). Each benchmark lists only the libraries that can do the same work, fastest first. The relative speed compares each library with @portable/json-stream, and the bars are scaled to the fastest library.
 
-| Library | Version | Minified and gzipped | Runtime dependencies | Node built-ins | TypeScript types |
-| --- | --- | ---: | ---: | --- | --- |
-| @portable/json-stream | – | 3.3 kB | 3 | none | included |
-| JSONStream | 1.3.5 | 3.9 kB | 2 | `Buffer`, `stream` | none |
-| stream-json | 3.7.0 | 10 kB | 1 | `stream`, `string_decoder` | included |
-| stream-json, web streams | 3.7.0 | 9.0 kB | 1 | `string_decoder` | included |
-| json-stream-stringify | 3.1.7 | 2.8 kB | 0 | `stream` | included |
-| `JSON.parse` or `JSON.stringify` | – | built in | – | none | – |
+| Library                          | Version | Minified and gzipped | Runtime dependencies | Node built-ins             | TypeScript types |
+| -------------------------------- | ------- | -------------------: | -------------------: | -------------------------- | ---------------- |
+| @portable/json-stream            | –       |               3.3 kB |                    3 | none                       | included         |
+| JSONStream                       | 1.3.5   |               3.9 kB |                    2 | `Buffer`, `stream`         | none             |
+| stream-json                      | 3.7.0   |                10 kB |                    1 | `stream`, `string_decoder` | included         |
+| stream-json, web streams         | 3.7.0   |               9.0 kB |                    1 | `string_decoder`           | included         |
+| json-stream-stringify            | 3.1.7   |               2.8 kB |                    0 | `stream`                   | included         |
+| `JSON.parse` or `JSON.stringify` | –       |             built in |                    – | none                       | –                |
 
 Sizes cover the imports in the usage example, or the equivalent imports of each library, bundled for the browser by `scripts/bundle-size.ts`. Runtime dependencies count every package installed with the published package. A library that uses Node built-ins needs polyfills in a browser and the `nodejs_compat` flag in Cloudflare Workers.
 <!-- bench:end -->

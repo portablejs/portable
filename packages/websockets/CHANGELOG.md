@@ -1,5 +1,19 @@
 # @portable/websockets
 
+## 0.3.0
+
+### Minor Changes
+
+- [#71](https://github.com/portablejs/portable/pull/71) [`ec968ef`](https://github.com/portablejs/portable/commit/ec968ef22ba8a254ce35877684451e90289e38e2) - `fromSocket` takes the `heartbeat` option that `connect` has. Pings start when the socket opens, and pongs don't reach `readable`. When a reply doesn't arrive in time, `fromSocket` closes the socket with 1000 and fails both streams with a `TimeoutError` `DOMException`, because it can't reconnect.
+  
+  `Socket.bufferedAmount` is optional, so a Cloudflare Workers `WebSocket`, which has none, type-checks as a `Socket`. On a socket without it, each write is sent at once.
+
+## 0.2.0
+
+### Minor Changes
+
+- [#70](https://github.com/portablejs/portable/pull/70) [`6a146a1`](https://github.com/portablejs/portable/commit/6a146a1941bf7c9a05bc5102abc7eed6e205e054) - Add `WebSockets.connections(url, options)`, which returns a `ReadableStream` with one `{ readable, writable }` pair per connection. When a pair's socket closes, its `readable` delivers the messages it holds and then ends. A write to a closed connection rejects and sends nothing. Use it when you need to know which messages went out on which connection. `connect` is now built on it and behaves as before.
+
 ## 0.1.0
 
 ### Minor Changes

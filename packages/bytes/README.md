@@ -24,6 +24,7 @@ if (!Bytes.timingSafeEqual(expected, Bytes.fromHex(signature))) {
 }
 ```
 
+<<<<<<< HEAD
 `toHex` and `fromHex` use `Uint8Array.prototype.toHex` and `Uint8Array.fromHex` where the runtime has them (current Chromium, Firefox, and Safari). Elsewhere, including Node 24, a JavaScript fallback gives the same results.
 
 ## API
@@ -36,6 +37,20 @@ if (!Bytes.timingSafeEqual(expected, Bytes.fromHex(signature))) {
 | `equal(a, b)` | Whether `a` and `b` hold the same bytes. Returns at the first difference. |
 | `timingSafeEqual(a, b)` | Whether `a` and `b` hold the same bytes, in time that depends only on the length. Returns `false` for different lengths. |
 | `InvalidInputError` | Thrown by `fromHex` for odd-length input or a character that isn't a hex digit. Extends `Errors.InvalidInputError` from [@portable/errors](https://portablejs.com/packages/errors). |
+=======
+`toHex` and `fromHex` call `Uint8Array.prototype.toHex` and `Uint8Array.fromHex` where the runtime has them (current Chromium, Firefox, and Safari). Elsewhere, Node 24 included, a JavaScript fallback gives the same output. Both paths throw `Bytes.InvalidInputError` with the position of the first bad character. The browser tests check the two against each other.
+
+## API
+
+| Export                  | Does                                                                                                                                                                                |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `toHex(bytes)`          | Encodes a `Uint8Array` as lowercase hex.                                                                                                                                            |
+| `fromHex(text)`         | Decodes hex, as a string or its ASCII bytes, to a `Uint8Array`. Upper and lower case are accepted.                                                                                  |
+| `concat(chunks)`        | Joins a `readonly Uint8Array[]` into a new `Uint8Array`. The result never shares memory with a chunk.                                                                               |
+| `equal(a, b)`           | Whether `a` and `b` hold the same bytes. Returns at the first difference.                                                                                                           |
+| `timingSafeEqual(a, b)` | Whether `a` and `b` hold the same bytes, in time that depends only on the length. Returns `false` for different lengths.                                                            |
+| `InvalidInputError`     | Thrown by `fromHex` for odd-length input or a character that isn't a hex digit. Extends `Errors.InvalidInputError` from [@portable/errors](https://portablejs.com/packages/errors). |
+>>>>>>> origin/main
 
 `fromHex` throws for whitespace, a `0x` prefix, or any other non-hex character, as `Uint8Array.fromHex` does. The message gives the position of the first bad character.
 
@@ -54,7 +69,11 @@ new Uint8Array(arrayBuffer);
 new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
 ```
 
+<<<<<<< HEAD
 A `Uint8Array` over a `SharedArrayBuffer` is accepted. Don't write to it from another thread until the function returns, its promise settles, or the stream has read the chunk, or the function may read a mix of old and new bytes.
+=======
+A `Uint8Array` over a `SharedArrayBuffer` is accepted. Don't write to it from another thread until the function returns, its promise settles, or the stream has read the chunk. Otherwise the function may read some bytes before the write and some after.
+>>>>>>> origin/main
 
 ## Why use this over uint8array-extras and node:crypto
 
@@ -112,11 +131,11 @@ Node's `Buffer` methods are C++ and faster on large input. The benchmarks measur
 
 Operations per second from `pnpm bench`, higher is better, in Node 24.22.0, on Intel(R) Xeon(R) Processor @ 2.10GHz (4 cores). Each benchmark lists only the libraries that can do the same work, fastest first. The relative speed compares each library with @portable/bytes, and the bars are scaled to the fastest library.
 
-| Library | Version | Minified and gzipped | Runtime dependencies | Node built-ins | TypeScript types |
-| --- | --- | ---: | ---: | --- | --- |
-| @portable/bytes | – | 1.3 kB | 1 | none | included |
-| uint8array-extras | 1.6.0 | 0.7 kB | 0 | none | included |
-| Node `Buffer` or `node:crypto` | – | built in | – | Node only | – |
+| Library                        | Version | Minified and gzipped | Runtime dependencies | Node built-ins | TypeScript types |
+| ------------------------------ | ------- | -------------------: | -------------------: | -------------- | ---------------- |
+| @portable/bytes                | –       |               1.3 kB |                    1 | none           | included         |
+| uint8array-extras              | 1.6.0   |               0.7 kB |                    0 | none           | included         |
+| Node `Buffer` or `node:crypto` | –       |             built in |                    – | Node only      | –                |
 
 Sizes cover the imports in the usage example, or the equivalent imports of each library, bundled for the browser by `scripts/bundle-size.ts`. Runtime dependencies count every package installed with the published package. A library that uses Node built-ins needs polyfills in a browser and the `nodejs_compat` flag in Cloudflare Workers.
 <!-- bench:end -->

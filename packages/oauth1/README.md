@@ -17,13 +17,36 @@ const request = new Request('https://api.example.com/1.1/statuses/update.json', 
 });
 const response = await fetch(
   await OAuth1.sign(request, {
-    consumer: { key: 'xvz1evFS4wEEPTGEFPHBog', secret: 'kAcSOqF21Fu85e7zjz7ZN2U4ZRhfV3WpwPAoE3Z7kBw' },
-    token: { key: '370773112-GmHxMAgYyLbNEtIKZeRNFsMKPR9EyMZeS9weJAEb', secret: 'LswwdoUaIvS8ltyTt5jkRh4J50vUPVVHtR2YPi5kE' },
+    consumer: {
+      key: 'xvz1evFS4wEEPTGEFPHBog',
+      secret: 'kAcSOqF21Fu85e7zjz7ZN2U4ZRhfV3WpwPAoE3Z7kBw',
+    },
+    token: {
+      key: '370773112-GmHxMAgYyLbNEtIKZeRNFsMKPR9EyMZeS9weJAEb',
+      secret: 'LswwdoUaIvS8ltyTt5jkRh4J50vUPVVHtR2YPi5kE',
+    },
   }),
 );
 ```
 
+<<<<<<< HEAD
 `OAuth1.sign(request, options)` resolves to a new `Request` with an `Authorization: OAuth …` header. Like `new Request(request)`, it uses up the original request's body.
+=======
+`OAuth1.sign(request, options)` returns a new `Request` with an `Authorization: OAuth …` header. Like `new Request(request)`, it uses up the body of the request you pass in. `OAuth1.authorization(request, options)` returns only the header value and leaves the request unchanged. Both are async.
+
+If your HTTP client, such as axios or got, doesn't take a `Request`, build a `Request` only to sign it, and pass the header value to the client:
+
+```ts
+const header = await OAuth1.authorization(
+  new Request(url, { method: 'POST', body: new URLSearchParams({ status: 'Hello' }) }),
+  { consumer, token },
+);
+```
+
+`sign` and `authorization` include a form body in the signature only when the `Request` has the content type `application/x-www-form-urlencoded`. `new Request` sets that content type for a `URLSearchParams` body.
+
+The package signs outgoing requests. It has no function to verify a signature you receive.
+>>>>>>> origin/main
 
 `OAuth1.authorization(request, options)` resolves to only the header value and leaves the request unchanged. Use it with HTTP clients that don't take a `Request`, such as axios or got:
 
@@ -83,8 +106,50 @@ const credentials = new URLSearchParams(await response.text());
 const token = { key: credentials.get('oauth_token')!, secret: credentials.get('oauth_token_secret')! };
 ```
 
+## Getting a token
+
+To get token credentials for a user, follow the three steps in [RFC 5849 section 2](https://www.rfc-editor.org/rfc/rfc5849#section-2). First, request temporary credentials: sign the request with `callback` and without `token`. The server responds with `oauth_token` and `oauth_token_secret` in a form-encoded body. Then redirect the user to the server's authorization URL with that `oauth_token`:
+
+```ts
+import * as OAuth1 from '@portable/oauth1';
+
+const consumer = { key: 'dpf43f3p2l4k3l03', secret: 'kd94hf93k423kf44' };
+
+const initiate = new Request('https://photos.example.net/initiate', { method: 'POST' });
+const response = await fetch(
+  await OAuth1.sign(initiate, { consumer, callback: 'https://printer.example.com/ready' }),
+);
+const temporary = new URLSearchParams(await response.text());
+const secret = temporary.get('oauth_token_secret')!;
+
+const authorize = new URL('https://photos.example.net/authorize');
+authorize.searchParams.set('oauth_token', temporary.get('oauth_token')!);
+const redirect = Response.redirect(authorize, 302);
+```
+
+Store the temporary `secret` until the user comes back, for example in the session. If you can't receive a callback, pass `callback: 'oob'`, and the server shows the verifier to the user instead.
+
+When the user approves, the server redirects to `callback` with `oauth_token` and `oauth_verifier` in the query. Last, sign a request to the token URL with the temporary credentials as `token` and the `verifier`. The response holds the token credentials, which you pass as `token` to sign API requests:
+
+```ts
+const query = new URL(request.url).searchParams;
+const response = await fetch(
+  await OAuth1.sign(new Request('https://photos.example.net/token', { method: 'POST' }), {
+    consumer,
+    token: { key: query.get('oauth_token')!, secret },
+    verifier: query.get('oauth_verifier')!,
+  }),
+);
+const credentials = new URLSearchParams(await response.text());
+const token = {
+  key: credentials.get('oauth_token')!,
+  secret: credentials.get('oauth_token_secret')!,
+};
+```
+
 ## Options
 
+<<<<<<< HEAD
 | Option | Default | Description |
 | --- | --- | --- |
 | `consumer` | required | `{ key, secret }`, or `{ key, privateKey }` for RSA-SHA1. |
@@ -99,6 +164,22 @@ const token = { key: credentials.get('oauth_token')!, secret: credentials.get('o
 | `placement` | `'header'` | `sign()` only. `'query'` appends the protocol parameters to the URL instead of setting `Authorization`, and doesn't send `realm`. |
 | `hmac` | `crypto.subtle` HMAC | `(algorithm: 'SHA-1' \| 'SHA-256', key, data) => Uint8Array \| Promise<Uint8Array>`, used for HMAC-SHA1 and HMAC-SHA256. |
 | `digest` | `crypto.subtle.digest` | `(algorithm: 'SHA-1' \| 'SHA-256', data: Uint8Array) => Uint8Array \| Promise<Uint8Array>`, used for `oauth_body_hash`. |
+=======
+| Option            | Default                | Description                                                                                                                                                                               |
+| ----------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `consumer`        | required               | `{ key, secret }`, or `{ key, privateKey }` for RSA-SHA1.                                                                                                                                 |
+| `token`           | none                   | `{ key, secret }` token credentials. Leave it out when requesting temporary credentials.                                                                                                  |
+| `signatureMethod` | `'HMAC-SHA1'`          | `'HMAC-SHA1'`, `'HMAC-SHA256'`, `'RSA-SHA1'`, or `'PLAINTEXT'`.                                                                                                                           |
+| `realm`           | none                   | Sent as the first header parameter. It is not signed.                                                                                                                                     |
+| `callback`        | none                   | `oauth_callback`, for the temporary credentials request.                                                                                                                                  |
+| `verifier`        | none                   | `oauth_verifier`, for the token request.                                                                                                                                                  |
+| `bodyHash`        | `false`                | Add `oauth_body_hash`: the base64 SHA-1 of the body, or SHA-256 with HMAC-SHA256. Form bodies never get one, because their parameters are signed.                                         |
+| `nonce`, `now`    | random, `new Date()`   | Fix `oauth_nonce` and `oauth_timestamp` in tests. `now` is a `Date` or a `Temporal.Instant`, sent in whole seconds. The default nonce is 32 hex digits from `crypto.getRandomValues`.     |
+| `signal`          | none                   | Aborting rejects with `signal.reason`, and cancels a request body that is still being read. Firefox has no `Request.prototype.body`, so there the body is read whole and isn't cancelled. |
+| `placement`       | `'header'`             | `sign()` only. `'query'` appends the protocol parameters to the URL instead of setting `Authorization`. `realm` isn't sent with `'query'`.                                                |
+| `hmac`            | `crypto.subtle` HMAC   | `(algorithm: 'SHA-1' \| 'SHA-256', key, data) => Uint8Array \| Promise<Uint8Array>`, used for HMAC-SHA1 and HMAC-SHA256.                                                                  |
+| `digest`          | `crypto.subtle.digest` | `(algorithm: 'SHA-1' \| 'SHA-256', data: Uint8Array) => Uint8Array \| Promise<Uint8Array>`, used for `oauth_body_hash`.                                                                   |
+>>>>>>> origin/main
 
 `sign` and `authorization` reject with a `RangeError` for an unusable RSA key or an invalid `now`, and with `UnsupportedError` for an unknown signature method. Both check `now` and the signature method before reading the body.
 
@@ -132,6 +213,7 @@ await OAuth1.sign(request, { consumer, token, hmac });
 
 ## Types
 
+<<<<<<< HEAD
 | Type | Description |
 | --- | --- |
 | `OAuth1.SignatureMethod` | `'HMAC-SHA1' \| 'HMAC-SHA256' \| 'RSA-SHA1' \| 'PLAINTEXT'`. |
@@ -139,6 +221,15 @@ await OAuth1.sign(request, { consumer, token, hmac });
 | `OAuth1.Token` | `{ key, secret? }`, the `token` option. |
 | `OAuth1.Hmac` | The `hmac` option: `(algorithm, key, data) => Uint8Array \| Promise<Uint8Array>`, re-exported from [@portable/web-crypto](https://portablejs.com/packages/web-crypto). Called only with `'SHA-1'` or `'SHA-256'`. |
 | `OAuth1.Digest` | The `digest` option: `(algorithm, data) => Uint8Array \| Promise<Uint8Array>`, re-exported from [@portable/web-crypto](https://portablejs.com/packages/web-crypto). Called only with `'SHA-1'` or `'SHA-256'`. |
+=======
+| Type                     | Description                                                                                                                                                                                                            |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OAuth1.SignatureMethod` | `'HMAC-SHA1' \| 'HMAC-SHA256' \| 'RSA-SHA1' \| 'PLAINTEXT'`.                                                                                                                                                           |
+| `OAuth1.Credentials`     | The `consumer` and `signatureMethod` options.                                                                                                                                                                          |
+| `OAuth1.Token`           | `{ key, secret? }`, the `token` option.                                                                                                                                                                                |
+| `OAuth1.Hmac`            | The `hmac` option: `(algorithm, key, data) => Uint8Array \| Promise<Uint8Array>`, re-exported from [@portable/web-crypto](https://portablejs.com/packages/web-crypto). `OAuth1` passes only `'SHA-1'` and `'SHA-256'`. |
+| `OAuth1.Digest`          | The `digest` option: `(algorithm, data) => Uint8Array \| Promise<Uint8Array>`, re-exported from [@portable/web-crypto](https://portablejs.com/packages/web-crypto). `OAuth1` passes only `'SHA-1'` and `'SHA-256'`.    |
+>>>>>>> origin/main
 
 ## Why use this over oauth-1.0a and node-oauth
 
@@ -177,12 +268,12 @@ Both libraries sign some requests wrongly, so the server rejects them. This pack
 
 Operations per second from `pnpm bench`, higher is better, in Node 24.22.0, on Intel(R) Xeon(R) Processor @ 2.10GHz (4 cores). Each benchmark lists only the libraries that can do the same work, fastest first. The relative speed compares each library with @portable/oauth1, and the bars are scaled to the fastest library.
 
-| Library | Version | Minified and gzipped | Runtime dependencies | Node built-ins | TypeScript types |
-| --- | --- | ---: | ---: | --- | --- |
-| @portable/oauth1 | – | 5.3 kB | 6 | none | included |
-| @portable/oauth1 with @noble/hashes | – | 8.0 kB | 7 | none | included |
-| oauth-1.0a | 2.2.6 | 1.7 kB | 0 | none | included |
-| oauth | 0.10.2 | 5.2 kB | 0 | `Buffer`, `crypto`, `http`, `https`, `querystring`, `url` | none |
+| Library                             | Version | Minified and gzipped | Runtime dependencies | Node built-ins                                            | TypeScript types |
+| ----------------------------------- | ------- | -------------------: | -------------------: | --------------------------------------------------------- | ---------------- |
+| @portable/oauth1                    | –       |               5.3 kB |                    6 | none                                                      | included         |
+| @portable/oauth1 with @noble/hashes | –       |               8.0 kB |                    7 | none                                                      | included         |
+| oauth-1.0a                          | 2.2.6   |               1.7 kB |                    0 | none                                                      | included         |
+| oauth                               | 0.10.2  |               5.2 kB |                    0 | `Buffer`, `crypto`, `http`, `https`, `querystring`, `url` | none             |
 
 Sizes cover the imports in the usage example, or the equivalent imports of each library, bundled for the browser by `scripts/bundle-size.ts`. Runtime dependencies count every package installed with the published package. A library that uses Node built-ins needs polyfills in a browser and the `nodejs_compat` flag in Cloudflare Workers.
 <!-- bench:end -->
