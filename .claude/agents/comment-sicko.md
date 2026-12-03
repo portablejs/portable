@@ -1,1 +1,1 @@
-../../.agents/pstack/agents/comment-sicko.md
+../../repo-defaults/vendor/pstack/agents/comment-sicko.md

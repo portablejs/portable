@@ -103,6 +103,7 @@ export default defineConfig({
       '**/package.json',
       '**/CHANGELOG.md',
       '.agents/**',
+      'repo-defaults/**',
       '**/fixtures/**',
       // site/scripts/snippets.mjs formats the code blocks in these pages to 72 columns.
       'site/src/pages/**/*.mdx',
@@ -111,9 +112,9 @@ export default defineConfig({
   lint: {
     plugins: ['eslint', 'typescript', 'unicorn', 'vitest', 'import', 'jsdoc', 'oxc'],
     categories: { suspicious: 'error', perf: 'error' },
-    jsPlugins: ['./tools/lint/src/plugin.ts'],
+    jsPlugins: ['./tools/lint/src/plugin.ts', './repo-defaults/src/oxlint.ts'],
     options: { typeAware: true, typeCheck: true },
-    ignorePatterns: ['**/dist/**', '.agents/**', '**/fixtures/**'],
+    ignorePatterns: ['**/dist/**', '.agents/**', 'repo-defaults/**', '**/fixtures/**'],
     rules: {
       // Every if, else and loop body needs braces, so a reader always sees where the body ends.
       curly: ['error', 'all'],
@@ -292,8 +293,8 @@ export default defineConfig({
   resolve: { conditions: [...src, 'module', 'browser', 'development|production'] },
   ssr: { resolve: { conditions: [...src, 'module', 'node', 'development|production'] } },
   staged: {
-    '*.{ts,js,json}': 'vp check --fix',
-    '*.md': 'vp fmt',
+    '*.{ts,js,json}': 'vp check --fix --no-error-on-unmatched-pattern',
+    '*.md': 'vp fmt --no-error-on-unmatched-pattern',
   },
   test: {
     // Heavy suites (PngSuite, big base64 inputs) take several seconds when other processes load the
