@@ -1,8 +1,10 @@
 # Test parity
 
+These tables map each upstream test to our test for the same case. When a case doesn't apply, the row gives the reason.
+
 Upstream suites: [p-retry 8.0.1 `test.js`](https://github.com/sindresorhus/p-retry/blob/main/test.js), [async-retry 1.3.3 `test/index.js`](https://github.com/vercel/async-retry/blob/master/test/index.js), [delay 7.0.0 `test.js`](https://github.com/sindresorhus/delay/blob/main/test.js), [p-wait-for 7.0.0 `test.js`](https://github.com/sindresorhus/p-wait-for/blob/main/test.js), the lodash.debounce, lodash.throttle, and "lodash.debounce and lodash.throttle" modules of [lodash 4.17.21 `test/test.js`](https://github.com/lodash/lodash/blob/4.17.21/test/test.js), [throttle-debounce 5.0.2 `test/index.js`](https://github.com/niksy/throttle-debounce/blob/master/test/index.js), and [p-debounce 6.0.0 `test.js`](https://github.com/sindresorhus/p-debounce/blob/main/test.js). All are MIT. No fixtures were copied.
 
-Our tests run under Vitest fake timers in Node and Chromium, so they check exact waits instead of the upstream suites' real-time margins. Test names below are `file > describe > test`, with files shortened to `sleep`, `retry`, `poll`, `listeners`, `debounce`, `throttle`, and `oracle`. Each test in `debounce > lodash debounce and throttle` runs once for `debounce` and once for `throttle`, and its name starts with the function's name.
+Our tests run under Vitest fake timers in Node and Chromium. They check exact waits instead of the upstream suites' real-time margins. Test names below are `file > describe > test`, with files shortened to `sleep`, `retry`, `poll`, `listeners`, `debounce`, `throttle`, and `oracle`. The tests in `debounce > lodash debounce and throttle` run once for `debounce` and once for `throttle`. Their names start with the function's name.
 
 ## p-retry
 
@@ -247,7 +249,7 @@ Our tests run under Vitest fake timers in Node and Chromium, so they check exact
 
 ## p-debounce
 
-`pDebounce.promise(fn)` lets one call of `fn` run at a time and queues the rest. It limits concurrency rather than time, so its 29 tests are skipped: those whose names start with `.promise()` or mention `pDebounce.promise`, and `autosave recipe never overlaps saves and saves the latest content`.
+`pDebounce.promise(fn)` lets one call of `fn` run at a time and queues the rest. It limits concurrency rather than time, so we skip its 29 tests. These are the tests whose names start with `.promise()` or mention `pDebounce.promise`, and `autosave recipe never overlaps saves and saves the latest content`.
 
 | Upstream test                                                                                                           | Covered by                                                                                                | Notes                                                                                                                                                   |
 | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -334,14 +336,18 @@ Our tests run under Vitest fake timers in Node and Chromium, so they check exact
 
 ## Oracle tests
 
-`timers.oracle.test.ts` runs ours and the upstream library under fake timers and compares the gaps between attempts. Backoff without jitter matches p-retry and async-retry with `randomize: false` within 1 ms on 50 random settings (p-retry rounds each delay). Full jitter stays between 0 and p-retry's delay. `poll` checks at the same moments as p-wait-for, and `sleep` resolves at the same moment as delay, including past 2³¹ ms. The p-wait-for timeout comparison runs on real timers, because fake timers can't control `AbortSignal.timeout`.
+`timers.oracle.test.ts` runs ours and the upstream library under fake timers and compares the gaps between attempts. On 50 random settings, backoff without jitter matches p-retry and async-retry with `randomize: false` to within 1 ms, because p-retry rounds each delay. Full jitter stays between 0 and p-retry's delay. `poll` checks at the same moments as p-wait-for. `sleep` resolves at the same moment as delay, including past 2³¹ ms. The p-wait-for timeout comparison runs on real timers, because fake timers can't control `AbortSignal.timeout`.
 
-`debounce.oracle.test.ts` runs seeded random schedules of calls, `flush`, and `cancel` against ours and lodash 4.18 under fake timers, and compares the time and argument of every invocation. It covers `ms` of 0, 10, 32, and 100, seven option sets for `debounce` and three for `throttle`, and they match exactly. The same schedules match lodash.debounce and lodash.throttle 4.x where `maxWait` is at least `ms`. Against p-debounce, every call resolves with the same value, with `before` on and off.
+`debounce.oracle.test.ts` runs seeded random schedules of calls, `flush`, and `cancel` against ours and lodash 4.18 under fake timers. It compares the time and argument of every invocation. The results match exactly for `ms` of 0, 10, 32, and 100, with seven option sets for `debounce` and three for `throttle`. The same schedules match lodash.debounce and lodash.throttle 4.x where `maxWait` is at least `ms`. Against p-debounce, every call resolves with the same value, with `before` on and off.
 
-`debounce.fuzz.oracle.test.ts` runs the same comparison with fast-check. Each run picks an `ms` up to 100 and random `leading`, `trailing`, and `maxWait` settings, and `fc.commands` generates a sequence of calls, `flush`, `cancel`, and clock advances. After each step the test checks that both functions have made the same invocations. Its first runs found that our `flush` started a new window, so `throttle(fn, 10)` called again 5 ms after a flush ran at 15, while lodash counts the window from the flushed invocation and runs it at 10. `flush` now keeps the window, and the conformance tests under `flush keeps the maxWait window` check those cases.
+`debounce.fuzz.oracle.test.ts` runs the same comparison with fast-check. For each run, the test picks an `ms` up to 100 and random `leading`, `trailing`, and `maxWait` settings. `fc.commands` then generates a sequence of calls, `flush`, `cancel`, and clock advances. After each step, the test checks that both functions have made the same invocations.
+
+Its first runs found that our `flush` started a new window. If `throttle(fn, 10)` was called again 5 ms after a flush, ours ran it at 15 and lodash ran it at 10, because lodash counts the window from the flushed invocation. `flush` now keeps the window. The conformance tests under `flush keeps the maxWait window` check those cases.
 
 ## Benchmarks
 
-None of the upstream packages has a benchmark. `retry.bench.ts` measures overhead per attempt: ten attempts with no delay, against p-retry with `minTimeout: 0`, async-retry, and a plain try/catch loop, and again with a `signal` against p-retry. It fails if p-retry or async-retry is more than 25% faster. `poll.bench.ts` compares `poll` with p-wait-for, and `sleep` with delay and `setTimeout`, and fails if p-wait-for or delay is more than 25% faster.
+None of the upstream packages has a benchmark. `retry.bench.ts` measures the overhead per attempt over ten attempts with no delay. It compares against p-retry with `minTimeout: 0`, async-retry, and a plain try/catch loop, and runs again with a `signal` against p-retry. It fails if p-retry or async-retry is more than 25% faster.
+
+`poll.bench.ts` compares `poll` with p-wait-for, and `sleep` with delay and `setTimeout`. It fails if p-wait-for or delay is more than 25% faster.
 
 `debounce.bench.ts` measures a burst of 1000 calls followed by `flush`, against lodash.debounce, lodash.throttle, throttle-debounce, and p-debounce. It fails if lodash is more than 25% faster.

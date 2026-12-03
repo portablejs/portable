@@ -1,10 +1,10 @@
 # Test parity
 
-This package replaces [@arrowood.dev/socket](https://github.com/ethan-arrowood/socket) (MIT) 0.2.0, a Node implementation of the Cloudflare Sockets API. Its npm package has no tests, so the list of cases below comes from the behavior of its published `dist/index.js` and from the [WinterTC Sockets API](https://sockets-api.proposal.wintertc.org/) draft. The oracle and benchmark compare with 0.2.0.
+This package replaces [@arrowood.dev/socket](https://github.com/ethan-arrowood/socket) (MIT) 0.2.0, a Node implementation of the Cloudflare Sockets API. Its npm package has no tests. We took the list of cases below from the behavior of its published `dist/index.js` and from the [WinterTC Sockets API](https://sockets-api.proposal.wintertc.org/) draft. The oracle and benchmark compare with 0.2.0.
 
 Test files:
 
-- `node.conformance.test.ts` runs the Node adapter against `node:net` and `node:tls` servers on localhost (`servers.ts`). Its name ends in `.test.ts`, so the browser project skips it, and it contains `conformance`, so it also runs on Bun and Deno with `pnpm test:bun` and `pnpm test:deno`.
+- `node.conformance.test.ts` runs the Node adapter against the `node:net` and `node:tls` servers on localhost in `servers.ts`. The browser project skips it, because its name ends in `.test.ts`. Its name also contains `conformance`, so it runs on Bun and Deno with `pnpm test:bun` and `pnpm test:deno`.
 - `node.fuzz.conformance.test.ts` echoes random bytes, split into random writes in each byte form, over TCP and TLS, with and without `allowHalfOpen`.
 - `node.oracle.test.ts` sends the same writes through @arrowood.dev/socket and this package and compares the echoed bytes, and checks the upstream issues below.
 - `node.bench.ts` compares a 16 MB echo and opening a connection with @arrowood.dev/socket and `node:net`.

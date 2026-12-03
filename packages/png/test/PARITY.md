@@ -1,5 +1,7 @@
 # Test parity
 
+These tables map each pngjs test to our test for the same case. When a case doesn't apply, the row gives the reason.
+
 Upstream suite: [pngjs](https://github.com/pngjs/pngjs) 7.0.0 `test/*-spec.js` and `test/run-compare.js` at commit `c565210`. The oracle test compares against pngjs 7.0.0 from npm.
 
 ## Fixtures
@@ -67,7 +69,11 @@ pngjs's API is a Node stream class with events, plus `PNG.sync`. Ours is four fu
 
 ## Oracle tests
 
-`png.oracle.test.ts` decodes every fixture with pngjs's stream parser and with ours and compares the metadata and pixels. pngjs rejects the same 15 files we do. It also checks that pngjs decodes our output of every fixture to the input pixels, that both encoders' output of every color type and filter decodes the same, and that on 12 random images each library decodes the other's output to the same pixels.
+`png.oracle.test.ts` decodes every fixture with pngjs's stream parser and with ours, and compares the metadata and pixels. pngjs rejects the same 15 files we do. The test also checks these round trips:
+
+- pngjs decodes our output of every fixture to the input pixels.
+- Both encoders' output of every color type and filter decodes the same.
+- On 12 random images, each library decodes the other's output to the same pixels.
 
 Two differences are deliberate, and the oracle test leaves them out instead of asserting pngjs's behavior:
 
@@ -76,7 +82,7 @@ Two differences are deliberate, and the oracle test leaves them out instead of a
 
 ## Known upstream issues
 
-pngjs's issue tracker couldn't be read from this environment (GitHub's API and pages were blocked). These come from pngjs's changelog, its source, and running it on the fixtures and on crafted files. Each has a test.
+We couldn't read pngjs's issue tracker, because GitHub's API and pages were blocked from the environment we wrote this in. These issues come from pngjs's changelog, its source, and running it on the fixtures and on crafted files. Each has a test.
 
 | Issue                                                                                                                                                                                                                                                  | Test                                                                                                                                                                    |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -94,4 +100,4 @@ pngjs's issue tracker couldn't be read from this environment (GitHub's API and p
 
 ## Benchmarks
 
-pngjs has no benchmark. `png.bench.ts` decodes and encodes the 1024x1024 `accum.png` with ours and pngjs. Node has no native PNG codec, so the native APIs measured are `DecompressionStream` and `CompressionStream`, which our default path uses, against `node:zlib` through `decodeSync` and `encodeSync`.
+pngjs has no benchmark. `png.bench.ts` decodes and encodes the 1024x1024 `accum.png` with ours and pngjs. Node has no native PNG codec. Instead, the benchmark compares `DecompressionStream` and `CompressionStream`, the native APIs our default path uses, with `node:zlib` through `decodeSync` and `encodeSync`.

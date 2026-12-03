@@ -1,10 +1,12 @@
 # Test parity
 
-This package replaces the SMTP client of [nodemailer](https://github.com/nodemailer/nodemailer) (MIT-0): `lib/smtp-connection` and `lib/smtp-transport`. Its tests at v10.1.7 (`test/smtp-connection/*` and `test/smtp-transport/*`) were read as the list of cases. The oracle and benchmark compare with nodemailer 10.2.1.
+These tables map each nodemailer test to our test for the same case. When a case doesn't apply, the row gives the reason.
+
+This package replaces the SMTP client of [nodemailer](https://github.com/nodemailer/nodemailer), which is MIT-0 licensed. The client is `lib/smtp-connection` and `lib/smtp-transport`. We read its tests at v10.1.7, in `test/smtp-connection/*` and `test/smtp-transport/*`, as the list of cases. The oracle and benchmark compare with nodemailer 10.2.1.
 
 Test files:
 
-- `DataStream.conformance.ts`, `connect.conformance.ts`, `tls.conformance.ts`, `auth.conformance.ts`, and `send.conformance.ts` run in Node and Chromium against a scripted fake socket (`utils.ts`). The fake replies the way upstream's `raw-smtp-server.ts` does, and each test can override a command's reply.
+- `DataStream.conformance.ts`, `connect.conformance.ts`, `tls.conformance.ts`, `auth.conformance.ts`, and `send.conformance.ts` run in Node and Chromium against a scripted fake socket from `utils.ts`. The fake replies the way upstream's `raw-smtp-server.ts` does. Each test can override a command's reply.
 - `smtp-server.test.ts` runs against [smtp-server](https://github.com/nodemailer/smtp-server) 3.19.23 over real TCP and TLS, through the Node adapter from `@portable/sockets/node`. It covers what upstream's `smtp-connection-test.ts` checks against the same server.
 - `send.oracle.test.ts` sends the same 12 messages through nodemailer and this package, each whole and in two random chunkings. It compares the DATA bytes on the wire, the bytes smtp-server delivers, the envelope, and the accepted and refused recipients.
 - `send.bench.ts` compares sends over one connection with nodemailer's `SMTPConnection`.
@@ -180,23 +182,25 @@ Test names below are `file > describe > test`, with the file's suffix left out.
 
 ## Known upstream issues
 
-- **GHSA-4ffr-jq9g-5ffx, GHSA-4g23-2xm8-66gc** (quadratic regex on an AUTH line, quadratic reply reassembly). Replies are read line by line, searching only new bytes, with a 1 MiB cap per reply. `connect > reading replies > *` and `auth > method selection > reads an AUTH line padded with whitespace in linear time`.
-- **GHSA-vvjj-xcjg-gr5g** (CRLF in `name`). The name is rejected, not cleaned up.
-- **GHSA-c7w3-x93f-qmm8** (CRLF in `size`). `size` must be a safe non-negative integer.
-- **GHSA-6vj9-mwq6-2f5v** (a DNS cache reused the TLS server name). Doesn't apply: there is no DNS step.
-- **STARTTLS command injection** (CVE-2011-0411 class). Bytes after the 220 reply to STARTTLS are dropped before the TLS handshake.
-- **SMTP smuggling.** Bare CR and bare LF become CRLF before dot-stuffing, so `\r.\r` and `\n.\n` cannot end DATA. The oracle compares a smuggling attempt byte for byte.
-- **Opportunistic TLS.** nodemailer continues in plaintext when STARTTLS fails unless `requireTLS` is set. Here STARTTLS is required unless you pass `secure: 'off'`.
-- **Credentials over plaintext.** nodemailer sends them when the server asks. Here that requires `allowInsecureAuth`.
-- **AUTH skipped silently.** nodemailer skips AUTH when the server does not advertise it unless `forceAuth` is set, and the mail is then sent unauthenticated. Here the client always sends AUTH when credentials are set.
-- **8-bit content without BODY=8BITMIME.** nodemailer declares it only with `use8BitMime`, so strict servers refuse 8-bit messages. Here it is declared whenever the server offers it.
-- **DSN ORCPT.** nodemailer applies one ORCPT to every recipient (issue #1374). ORCPT is not supported.
-- **421 error codes.** nodemailer keeps the stage code (EAUTH, EENVELOPE) for a 421. Here a 421 is always ECONNECTION, so one check of `code` tells you to retry on a new connection.
-- **Empty message.** nodemailer refuses it. Here it is sent as `.\r\n`.
+| Issue                                        | Upstream                                                                                                                    | Here                                                                                                                                                                                                                  |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **GHSA-4ffr-jq9g-5ffx, GHSA-4g23-2xm8-66gc** | A quadratic regex on an AUTH line, and quadratic reply reassembly.                                                          | Replies are read line by line, searching only new bytes, with a 1 MiB cap per reply. Tests: `connect > reading replies > *` and `auth > method selection > reads an AUTH line padded with whitespace in linear time`. |
+| **GHSA-vvjj-xcjg-gr5g**                      | CRLF in `name`.                                                                                                             | The name is rejected, not cleaned up.                                                                                                                                                                                 |
+| **GHSA-c7w3-x93f-qmm8**                      | CRLF in `size`.                                                                                                             | `size` must be a safe non-negative integer.                                                                                                                                                                           |
+| **GHSA-6vj9-mwq6-2f5v**                      | A DNS cache reused the TLS server name.                                                                                     | Doesn't apply, because there is no DNS step.                                                                                                                                                                          |
+| **STARTTLS command injection**               | The CVE-2011-0411 class of bug.                                                                                             | Bytes after the 220 reply to STARTTLS are dropped before the TLS handshake.                                                                                                                                           |
+| **SMTP smuggling**                           |                                                                                                                             | Bare CR and bare LF become CRLF before dot-stuffing, so `\r.\r` and `\n.\n` cannot end DATA. The oracle compares a smuggling attempt byte for byte.                                                                   |
+| **Opportunistic TLS**                        | nodemailer continues in plaintext when STARTTLS fails, unless `requireTLS` is set.                                          | STARTTLS is required unless you pass `secure: 'off'`.                                                                                                                                                                 |
+| **Credentials over plaintext**               | nodemailer sends them when the server asks.                                                                                 | Sending them requires `allowInsecureAuth`.                                                                                                                                                                            |
+| **AUTH skipped silently**                    | If the server doesn't advertise AUTH, nodemailer skips it unless `forceAuth` is set. The mail is then sent unauthenticated. | The client always sends AUTH when credentials are set.                                                                                                                                                                |
+| **8-bit content without BODY=8BITMIME**      | nodemailer declares it only with `use8BitMime`, so strict servers refuse 8-bit messages.                                    | BODY=8BITMIME is declared whenever the server offers it.                                                                                                                                                              |
+| **DSN ORCPT**                                | nodemailer applies one ORCPT to every recipient (issue #1374).                                                              | ORCPT is not supported.                                                                                                                                                                                               |
+| **421 error codes**                          | nodemailer keeps the stage code, such as EAUTH or EENVELOPE, for a 421.                                                     | A 421 is always ECONNECTION, so one check of `code` tells you to retry on a new connection.                                                                                                                           |
+| **Empty message**                            | nodemailer refuses it.                                                                                                      | It is sent as `.\r\n`.                                                                                                                                                                                                |
 
 ## Benchmarks
 
-`send.bench.ts` runs with the Node adapter on localhost, against a server that answers at once. Upstream's `SMTPConnection` runs on the same server. The machine had a load average of about 50 during the runs, so the error is ±10–35%.
+`send.bench.ts` runs with the Node adapter on localhost, against a server that answers at once. Upstream's `SMTPConnection` runs on the same server. The error is ±10–35%, because the machine had a load average of about 50 during the runs.
 
 | Case                                      | @portable/smtp  | nodemailer    |
 | ----------------------------------------- | --------------- | ------------- |

@@ -9,10 +9,11 @@ export function findMadeUpActor(line: string): string | undefined {
   return pattern.exec(line.replaceAll(/"[^"]*"/g, ''))?.[0];
 }
 
-// Finds a list of three or more items without a comma before the last `and` or `or`, such as
-// "`fetch`, `Request` and `Response`". An item is a code span, a quotation, a Markdown link, or up
-// to three words, and the text inside code spans, quotations, and links isn't checked. The check
-// doesn't parse sentences, so it skips a match if it may be a series of clauses rather than a list:
+// Finds a list of three or more items without a comma before the last `and` or `or`. For example,
+// it finds "`fetch`, `Request` and `Response`". An item is a code span, a quotation, a Markdown
+// link, or up to three words. The text inside code spans, quotations, and links isn't checked.
+// Because the check doesn't parse sentences, it skips a match if it may be a series of clauses
+// rather than a list:
 //
 // - a later item starts with a word in `clauseStarts` or with a participle, or has a word in
 //   `prepositions` after its first word, as in "`exports`, whether or not" and "the header, sorted
@@ -87,10 +88,11 @@ export function findRuledOutWord(line: string): string | undefined {
   return ruledOut.exec(line.replaceAll(/\x60[^\x60]*\x60/g, '').replaceAll(/"[^"]*"/g, ''))?.[0];
 }
 
-// Finds a package name in a code span: a scoped name such as `@portable/streams`, a name followed
-// by "package", as in "the `ws` package", or a link to a package page with the name as its text.
-// Package names are plain text in prose. A subpath such as `@portable/streams/node` is an import
-// specifier, so it stays code. Text in double quotes is skipped, so a rule can quote the pattern.
+// Finds a package name in a code span. It looks for a scoped name such as "`@portable/streams`", a
+// name followed by "package", as in "the `ws` package", and a link to a package page with the name
+// as its text. Package names are plain text in prose. The check skips a subpath such as
+// `@portable/streams/node`, because it is an import specifier and stays code. It skips text in
+// double quotes, so a rule can quote the pattern.
 const codePackage =
   /\x60@[a-z0-9-]+\/[a-z0-9._-]+\x60|\x60[@a-z0-9._/-]+\x60 packages?\b|\[\x60([a-z0-9-]+)\x60\]\((?:\/packages\/|\.\.\/)\1\b/;
 

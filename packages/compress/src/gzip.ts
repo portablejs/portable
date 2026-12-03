@@ -61,14 +61,21 @@ export function storedLength(tail: Uint8Array): number {
 }
 
 /**
- * Finds where the deflate stream inside a gzip member ends, and checks the trailer after it as
- * zlib does, for runtimes where `checksTrailerAtClose` is true. `isInvalid` resolves to true if 4 or
- * more bytes follow the deflate stream and they don't start with the CRC-32 of the output, if 8
- * bytes follow and the length after the CRC-32 is wrong, or if more than 8 bytes follow. Otherwise
- * the input ended early. Deno's `DecompressionStream('deflate-raw')` fails a write that holds a
- * byte after the end of the stream, so `trailerCheck` writes the member's deflate data to a second
- * decoder, holds back the last 8 bytes, and writes those one at a time. The first write that fails
- * marks the end of the deflate stream.
+ * Finds where the deflate stream inside a gzip member ends, and checks the trailer after it as zlib
+ * does. It is for runtimes where `checksTrailerAtClose` is true.
+ *
+ * `isInvalid` resolves to true in three cases:
+ *
+ * - 4 or more bytes follow the deflate stream, and they don't start with the CRC-32 of the output.
+ * - 8 bytes follow, and the length after the CRC-32 is wrong.
+ * - More than 8 bytes follow.
+ *
+ * Otherwise the input ended early.
+ *
+ * Deno's `DecompressionStream('deflate-raw')` fails a write that holds a byte after the end of the
+ * stream. To find that end, `trailerCheck` writes the member's deflate data to a second decoder,
+ * holds back the last 8 bytes, and writes those one at a time. The first write that fails marks the
+ * end of the deflate stream.
  */
 export function trailerCheck(): { write(chunk: Uint8Array): void; isInvalid(): Promise<boolean> } {
   const raw = new DecompressionStream('deflate-raw');

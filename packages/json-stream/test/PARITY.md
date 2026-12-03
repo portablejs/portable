@@ -1,8 +1,10 @@
 # Test parity
 
+These tables map each upstream test to our test for the same case. When a case doesn't apply, the row gives the reason.
+
 Upstream suites:
 
-- [JSONStream 1.3.5 `test/`](https://github.com/dominictarr/JSONStream/tree/master/test). Fixtures `all_npm.json`, `couch_sample.json`, `depth.json`, `error.json`, and `header_footer.json` are copied from it (MIT or Apache-2.0, Dominic Tarr).
+- [JSONStream 1.3.5 `test/`](https://github.com/dominictarr/JSONStream/tree/master/test). Fixtures `all_npm.json`, `couch_sample.json`, `depth.json`, `error.json`, and `header_footer.json` are copied from it under its MIT or Apache-2.0 license (Dominic Tarr).
 - [stream-json 3.7.0 `tests/`](https://github.com/uhop/stream-json/tree/master/tests).
 - [json-stream-stringify 3.1.7 `test-src/JsonStreamStringify.spec.ts`](https://github.com/Faleij/json-stream-stringify/blob/master/test-src/JsonStreamStringify.spec.ts).
 - [@worker-tools/json-stream `test/`](https://github.com/worker-tools/json-stream/tree/master/test).
@@ -92,7 +94,7 @@ Test names below are the `describe > test` names in `DecoderStream.conformance.t
 
 ## stream-json
 
-stream-json is a toolkit built around a token stream: a parser emits tokens, and filters, streamers, and assemblers turn them into values. This package has no token stream, so tests of tokens, filters that rewrite a document, and Node-only plumbing don't apply. `tests/web/*` repeat the `tests/node/*` cases through web stream wrappers, with "(web)" in the name, and each maps to the row of the same node test. `tests/web/test-web.js` (3 tests) checks that the web subpath exports wrappers, so there is nothing to map.
+stream-json is a toolkit built around a token stream. Its parser emits tokens, and its filters, streamers, and assemblers turn them into values. This package has no token stream, so tests of tokens, filters that rewrite a document, and Node-only plumbing don't apply. `tests/web/*` repeat the `tests/node/*` cases through web stream wrappers, with "(web)" in the name. Each of them maps to the row of the same node test. The 3 tests in `tests/web/test-web.js` only check that the web subpath exports wrappers, and have no counterpart here.
 
 | Upstream test                                                                                                          | Covered by                                                                                                                    | Notes                                                                                                                                                             |
 | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |

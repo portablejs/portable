@@ -1,6 +1,8 @@
 # Test parity
 
-Upstream suites: [debug 4.4.3 `test.js`](https://github.com/debug-js/debug/blob/master/test.js) and [`test.node.js`](https://github.com/debug-js/debug/blob/master/test.node.js). Every test is listed below with the test that covers the same case, written as `describe > test` from `log.conformance.ts`. `log.oracle.test.ts` compares which namespaces are enabled with debug's `enabled()` and compares `Log.format` with Node's `util.format`.
+These tables map each upstream test to our test for the same case. When a case doesn't apply, the row gives the reason.
+
+Upstream suites: [debug 4.4.3 `test.js`](https://github.com/debug-js/debug/blob/master/test.js) and [`test.node.js`](https://github.com/debug-js/debug/blob/master/test.node.js). Our tests are written as `describe > test` from `log.conformance.ts`. `log.oracle.test.ts` compares which namespaces are enabled with debug's `enabled()` and compares `Log.format` with Node's `util.format`.
 
 ## `test.js`
 

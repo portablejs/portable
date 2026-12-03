@@ -1,6 +1,8 @@
 # Parity with nodemailer
 
-@portable/mail replaces nodemailer's `MailComposer` (`src/mail-composer`) and `MimeNode` (`src/mime-node`), version 10.1.7. Each upstream test below maps to the test here that covers the same case, or gives the reason it doesn't apply. Many `MimeNode` tests exercise its tree-editing API or Node-specific options, which this package doesn't have: you describe a message as one object and `Mail.encodeStream` builds the tree.
+These tables map each nodemailer test to our test for the same case. When a case doesn't apply, the row gives the reason.
+
+@portable/mail replaces nodemailer's `MailComposer` and `MimeNode`, version 10.1.7, from `src/mail-composer` and `src/mime-node`. Many `MimeNode` tests exercise its tree-editing API or Node-specific options, which this package doesn't have. Instead, you describe a message as one object and `Mail.encodeStream` builds the tree.
 
 Our test files:
 
@@ -89,7 +91,7 @@ Address parsing itself is @portable/mime-headers' `parseAddresses`, which ports 
 
 ### Tree editing
 
-`MimeNode` is a mutable tree. `Mail.encodeStream` takes the whole message at once, so none of these apply.
+`MimeNode` is a mutable tree. None of these tests apply, because `Mail.encodeStream` takes the whole message at once.
 
 | Upstream test                                                                                                                                                                                                                                                                                                                                                                 | Ours                                                                                                     |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -335,7 +337,7 @@ Address parsing itself is @portable/mime-headers' `parseAddresses`, which ports 
 
 ## Known upstream issues
 
-Each row is a nodemailer behavior that this package handles differently, with the test that checks ours.
+These rows list nodemailer behaviors that this package handles differently, with the test that checks ours.
 
 | Upstream behavior                                                                                                                                    | Ours                                                                                                                           | Test                                                                                                                                                         |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -353,9 +355,9 @@ Each row is a nodemailer behavior that this package handles differently, with th
 
 These are deliberate and documented in the README. The oracle test's generator avoids them.
 
-- Header names keep the caller's case. nodemailer capitalizes each word (`X-Processed`), which leaves most header names in use unchanged.
-- An address name over about 40 bytes is encoded in words of up to 75 characters, as @portable/mime-headers writes them, where nodemailer uses 52.
-- A file name holding `"` is written as a quoted string with `\"` in `filename` instead of RFC 2231 encoding.
-- An A-label domain beside a non-ASCII local part (`jõser@xn--jgeva-dua.ee`) is kept as given. nodemailer decodes it to UTF-8, which needs a Punycode decoder, and WinterTC has none.
-- A domain beside a non-ASCII local part is lowercased but not mapped with UTS #46, since the URL host parser always returns an A-label.
-- A backslash in a domain throws: the URL parser reads it as a path separator and the address can't be checked.
+- Header names keep the case you pass. nodemailer capitalizes each word, as in `X-Processed`, which leaves most header names in use unchanged.
+- If an address name is over about 40 bytes, we encode it in words of up to 75 characters, as @portable/mime-headers writes them. nodemailer uses 52.
+- If a file name contains `"`, we write `filename` as a quoted string with `\"` instead of using RFC 2231 encoding.
+- If a domain is an A-label beside a non-ASCII local part, as in `jõser@xn--jgeva-dua.ee`, we keep it as given. nodemailer decodes it to UTF-8, which needs a Punycode decoder, and WinterTC has none.
+- If a domain is beside a non-ASCII local part, we lowercase it but don't map it with UTS #46, because the URL host parser always returns an A-label.
+- A backslash in a domain throws, because the URL parser reads it as a path separator and the address can't be checked.

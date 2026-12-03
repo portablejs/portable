@@ -1,19 +1,21 @@
 # Parity with mailauth's ARC
 
+These tables map each of mailauth's ARC tests to our test for the same case. When a case doesn't apply, the row gives the reason.
+
 Upstream: mailauth 7.3.1's [`test/arc/`](https://github.com/postalsys/mailauth/tree/master/test/arc), the ARC test in `test/mailauth-test.js`, and the reference sealer in `test/helpers/arc-reference.js`.
 
-`utils.ts` ports mailauth's reference sealer to WebCrypto. It is written from the RFCs and shares no code with the package, and it builds each field from a literal tag list, so a test can seal with any tags, including invalid ones. mailauth checks most of its cases in both its lenient and its strict mode. This package has only RFC behavior, so each case maps to the strict expectation, and lenient-only expectations (warnings such as `arc-tag-syntax`) have no counterpart.
+`utils.ts` ports mailauth's reference sealer to WebCrypto. The port is written from the RFCs and shares no code with the package. It builds each field from a literal tag list, so a test can seal with any tags, including invalid ones. mailauth checks most of its cases in both its lenient and its strict mode. This package has only RFC behavior, so each case maps to the strict expectation. Expectations that hold only in lenient mode, such as the `arc-tag-syntax` warning, have no counterpart.
 
 `arc.oracle.test.ts` runs in Node and checks that:
 
 - `verify` gives mailauth's strict result on all 171 messages of ValiMail's validation suite;
-- on two-set chains sealed here over 12 generated messages, and on a chain from the reference sealer, `verify`, and mailauth's strict mode agree after each of 11 changes, such as a changed body, a changed AAR, a removed seal, or swapped instances;
+- `verify` and mailauth's strict mode agree after each of 11 changes, such as a changed body, a changed AAR, a removed seal, or swapped instances, on two-set chains sealed here over 12 generated messages and on a chain from the reference sealer;
 - mailauth's strict mode passes sets sealed here with RSA and Ed25519 keys;
 - chains that alternate between mailauth's `sealMessage` and `seal` pass in both, over four hops.
 
 ## arc-suite-validation-test.js and arc-suite-sign-test.js
 
-ValiMail's [ARC test suite](https://github.com/ValiMail/arc_test_suite) (MIT, `fixtures/arc-test-suite-LICENSE.txt`), copied from mailauth's fixtures.
+These tests run ValiMail's [ARC test suite](https://github.com/ValiMail/arc_test_suite), copied from mailauth's fixtures. Its MIT license is in `fixtures/arc-test-suite-LICENSE.txt`.
 
 | Upstream                                                                                                     | Here                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -1,17 +1,19 @@
 # Test parity
 
+These tables map each upstream test to our test for the same case. When a case doesn't apply, the row gives the reason.
+
 Upstream suites:
 
-- The OpenSPF RFC 7208 test suite, release 2019.08, as `rfc7208-tests.yml` in [pyspf](https://github.com/sdgathman/pyspf/tree/master/test). It is copied into `fixtures/` with its BSD license (`rfc7208-tests.LICENSE`, Stuart D. Gathman, Julian Mehnle, Scott Kitterman). It has 203 tests: the 200 of release 2014.04 that mailauth runs, plus `null-text`, `badip4`, and `cname-aliasing`.
+- The OpenSPF RFC 7208 test suite, release 2019.08, as `rfc7208-tests.yml` in [pyspf](https://github.com/sdgathman/pyspf/tree/master/test). It is copied into `fixtures/` with its BSD license (`rfc7208-tests.LICENSE`, Stuart D. Gathman, Julian Mehnle, Scott Kitterman). It has 203 tests, which are the 200 of release 2014.04 that mailauth runs, plus `null-text`, `badip4`, and `cname-aliasing`.
 - mailauth 7.3.0's [`test/spf/`](https://github.com/postalsys/mailauth/tree/master/test/spf): `spf-verify-test.js`, `macro-test.js`, `limited-resolver-test.js`, `dual-stack-resolver-test.js`, `rfc-compliance-test.js`, `syntax-test.js`, and `rfc-suite-test.js`.
 
 `rfc7208.conformance.ts` runs every suite test with a fake resolver built from the scenario's zone data, read the way pyspf's `testspf.py` reads it. The other tests are in `check.conformance.ts`, named after the upstream file they port. Both run in Node and Chromium. `check.oracle.test.ts` compares results and explanations with mailauth's strict mode on the whole suite and on 300 random records.
 
-mailauth has two modes. Its default mode is lenient on purpose: it evaluates records lazily, and it does not count a void lookup when the host has records of the other address family. Its `strict: true` mode follows RFC 7208, and passes the whole suite. We follow RFC 7208, so the oracle compares with strict mode, and the ported tests of the default mode expect the strict result.
+mailauth has two modes. Its default mode is lenient on purpose. It evaluates records lazily, and it doesn't count a void lookup when the host has records of the other address family. Its `strict: true` mode follows RFC 7208, and passes the whole suite. We follow RFC 7208 too. The oracle therefore compares with strict mode, and the ported tests of the default mode expect the strict result.
 
 ## RFC 7208 test suite
 
-Every test is in `rfc7208.conformance.ts`, as `<scenario> > <test> (<spec>)`, and in `check.oracle.test.ts`. All 203 pass.
+`rfc7208.conformance.ts` runs every test as `<scenario> > <test> (<spec>)`, and `check.oracle.test.ts` runs them too. All 203 pass.
 
 ### Initial processing
 
@@ -335,7 +337,7 @@ Tests in `check.conformance.ts` unless the row says otherwise.
 
 ### macro-test.js
 
-The macro function is private, so these tests read the expanded name from the `exists` query the check sends, or from the explanation.
+Because the macro function is private, these tests read the expanded name from the `exists` query the check sends, or from the explanation.
 
 | Upstream test                                                                  | Covered by                                                                                                | Notes                                                                                                                                                       |
 | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -369,7 +371,7 @@ The macro function is private, so these tests read the expanded name from the `e
 
 ### dual-stack-resolver-test.js
 
-mailauth queries A and AAAA together and uses the other family to decide whether a lookup was void. We query only the client's family, as RFC 7208 section 5.3 says, so the tests below assert the same results through `Spf.check`.
+mailauth queries A and AAAA together and uses the other family to decide whether a lookup was void. As RFC 7208 section 5.3 says, we query only the client's family. The tests below assert the same results through `Spf.check`.
 
 | Upstream test                                                       | Covered by                                                                                                    | Notes |
 | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ----- |
@@ -439,7 +441,7 @@ mailauth queries A and AAAA together and uses the other family to decide whether
 
 ## Known upstream issues
 
-From mailauth's issue tracker and from reading its source. Each has a test in `check.conformance.ts > known upstream issues` unless the row says otherwise.
+These come from mailauth's issue tracker and from reading its source. Unless the row says otherwise, the test is in `check.conformance.ts > known upstream issues`.
 
 | Issue                                                                                                                                              | What we do                                                                                                                                                                                                               |
 | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -460,4 +462,4 @@ From mailauth's issue tracker and from reading its source. Each has a test in `c
 
 ## Benchmarks
 
-mailauth has no SPF benchmark. `check.bench.ts` evaluates a record with nested includes, `ip4` ranges, `ip6` ranges, `a`, `mx`, and `exists` against mailauth in both modes, with the same fake resolver, and fails if either mode is more than 25% faster.
+mailauth has no SPF benchmark. `check.bench.ts` evaluates a record against mailauth in both modes, with the same fake resolver. The record has nested includes, `ip4` ranges, `ip6` ranges, `a`, `mx`, and `exists`. The benchmark fails if either mode is more than 25% faster.

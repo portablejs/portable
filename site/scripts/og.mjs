@@ -1,8 +1,8 @@
-// Renders a 1200x630 OG image for every page in dist/public after `vocs build`, and adds og:image
-// and twitter:image tags for the image to each page. GitHub Pages serves only static files, so the
-// images are built here instead of by a `/api/og` route. The tags are added here too, because Vocs
-// copies the source of the `ogImageUrl` function into the client bundle, where it can't read
-// DOCS_BASE_PATH.
+// Renders a 1200x630 OG image for every page in dist/public after `vocs build`. It also adds
+// og:image and twitter:image tags for the image to each page. Because GitHub Pages serves only
+// static files, the images are built here instead of by a `/api/og` route. The tags are added here
+// too, because Vocs copies the source of the `ogImageUrl` function into the client bundle, where it
+// can't read DOCS_BASE_PATH.
 // Usage: node scripts/og.mjs
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';

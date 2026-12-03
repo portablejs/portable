@@ -1,5 +1,7 @@
 # Test parity
 
+These tables map each upstream test to our test for the same case. When a case doesn't apply, the row gives the reason.
+
 Upstream suites: [split2 4.2.0 `test.js`](https://github.com/mcollina/split2/blob/master/test.js) and [byline 5.0.0 `test/tests.js`](https://github.com/jahewson/node-byline/blob/master/test/tests.js). Fixtures `empty.txt` and `rfc.txt` are copied from byline (MIT, John Hewson).
 
 ## split2
@@ -59,4 +61,4 @@ Upstream suites: [split2 4.2.0 `test.js`](https://github.com/mcollina/split2/blo
 
 ## Benchmarks
 
-split2's `bench.js` compares split2, binary-split, and `node:readline` on `package.json`. `DecoderStream.bench.ts` compares `DecoderStream`, split2, byline, and `node:readline` on 1.7 MB of text and fails if split2 or byline is more than 25% faster.
+split2's `bench.js` compares split2, binary-split, and `node:readline` on `package.json`. `DecoderStream.bench.ts` times `DecoderStream`, split2, byline, and `node:readline` on 1.7 MB of text. It fails if split2 or byline is more than 25% faster.

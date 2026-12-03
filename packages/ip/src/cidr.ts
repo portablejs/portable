@@ -59,10 +59,10 @@ export function formatCidr(cidr: Cidr): string {
 }
 
 /**
- * Returns whether the CIDR block contains the address. An IPv4 address and its IPv4-mapped IPv6
- * form (`::ffff:192.0.2.1`) count as the same address, as in Node's `BlockList`, so `127.0.0.0/8`
- * contains `::ffff:127.0.0.1`. Zones are ignored. Strings are parsed with `parseCidr` and `parse`,
- * so parse a block once when you check many addresses against it.
+ * Returns whether the CIDR block contains the address. Like Node's `BlockList`, it treats an IPv4
+ * address and its IPv4-mapped IPv6 form, such as `::ffff:192.0.2.1`, as the same address. For
+ * example, `127.0.0.0/8` contains `::ffff:127.0.0.1`. Zones are ignored. It parses strings with
+ * `parseCidr` and `parse`. If you check many addresses against one block, parse the block once.
  *
  * @example
  * ```ts

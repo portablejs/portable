@@ -1,12 +1,14 @@
 # Test parity
 
-Upstream suite: the DMARC tests of [mailauth](https://github.com/postalsys/mailauth) 7.3.1 (MIT), `test/dmarc/*.js`, plus the DMARC cases in `test/tools/tools-test.js` (`getAlignment`), `test/tools/rfc-compliance-test.js` (`toALabel`, `isHostNameDomain`) and `test/mailauth-test.js`. No fixtures were copied, because every case builds its own zone.
+These tables map each of mailauth's DMARC tests to our test for the same case. When a case doesn't apply, the row gives the reason.
 
-The ported tests are in `check.conformance.ts`, in a `describe` block named after the upstream file, and run in Node and Chromium. `check.oracle.test.ts` compares the result, the policy, the policy domain, and the first aligned SPF and DKIM identifier with mailauth 7.3.0's `dmarc()` in strict mode, on 400 random zones and on U-label From domains. 7.3.1 was less than a day old when these tests were written, so `minimumReleaseAge` refused it. Its DMARC code differs from 7.3.0 only in From header parsing, which this package doesn't do.
+Upstream suite: the DMARC tests of [mailauth](https://github.com/postalsys/mailauth) 7.3.1 (MIT) in `test/dmarc/*.js`. We also ported the DMARC cases in `test/mailauth-test.js`, the `getAlignment` cases in `test/tools/tools-test.js`, and the `toALabel` and `isHostNameDomain` cases in `test/tools/rfc-compliance-test.js`. No fixtures were copied, because every case builds its own zone.
 
-mailauth has a default mode that case-folds tag names, uses the last of duplicate tags, and accepts whitespace before `v=DMARC1`. Its `strict: true` mode follows RFC 9989 and RFC 6376's tag-list rules. `check` follows the RFCs, so the oracle runs strict mode, and the ported tests of the default mode expect the strict result.
+The ported tests are in `check.conformance.ts`, in a `describe` block named after the upstream file, and run in Node and Chromium. `check.oracle.test.ts` runs `check` and mailauth 7.3.0's `dmarc()` in strict mode on 400 random zones and on U-label From domains. It compares the result, the policy, the policy domain, and the first aligned SPF and DKIM identifier. The test uses 7.3.0 because `minimumReleaseAge` refused 7.3.1, which was less than a day old when these tests were written. Its DMARC code differs from 7.3.0 only in From header parsing, which this package doesn't do.
 
-The input differs from mailauth's. mailauth's `dmarc()` takes the From header's addresses and extracts the Author Domain. `Dmarc.check` takes the domain, so you parse the From header yourself with @portable/mime-headers, or use @portable/mail-auth, which parses it for you. The tests that only parse addresses are listed as not applicable below.
+mailauth has a default mode that case-folds tag names, uses the last of duplicate tags, and accepts whitespace before `v=DMARC1`. Its `strict: true` mode follows RFC 9989 and RFC 6376's tag-list rules. `check` follows the RFCs. The oracle therefore runs strict mode, and the ported tests of the default mode expect the strict result.
+
+The input differs from mailauth's. mailauth's `dmarc()` takes the From header's addresses and extracts the Author Domain. `Dmarc.check` takes the domain. To get it, parse the From header yourself with @portable/mime-headers, or use @portable/mail-auth, which parses it for you. Below, we list the tests that only parse addresses as not applicable.
 
 ## dmarc-verify-test.js
 
@@ -252,7 +254,7 @@ Address and header parsing don't apply, because the input is the domain. The dom
 
 ## Known upstream issues
 
-These cases come from mailauth's issue tracker, read through its GitHub search page, and from comparing its strict and default modes. Each has a test of how `check` handles it.
+These cases come from mailauth's issue tracker, read through its GitHub search page, and from comparing its strict and default modes. We test how `check` handles each one.
 
 | Issue                                                                                                                                                                                                                     | Our behavior                                                                                                        | Test                                                                                                                                                              |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |

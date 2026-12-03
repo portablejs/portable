@@ -4,24 +4,24 @@
 
 ## Philosophy
 
-The packages are small and each does one thing, like much of npm's most-used code. The project most like Portable is Remix v3 (`remix-run/remix`, about 50 packages, most with no outside dependencies, layered on each other and re-exported by one remix package).
+The packages are small and each does one thing, like much of npm's most-used code. The project most like Portable is Remix v3, in the `remix-run/remix` repo. It has about 50 packages, and most of them have no outside dependencies. They build on each other, and one remix package re-exports them all.
 
-1. **One package per problem.** A package solves a problem a developer would name: "split a stream into lines", "compose an email", "verify DKIM". It is not one function (no `is-odd`) and it is not a grab bag. As a rough test, code under about 50 lines with no edge cases worth a test suite is an internal helper. If its README needs two unrelated "what it's for" headings, it is two packages.
-2. **Compose upward.** A higher package builds on Portable packages in lower layers, and the dependency graph is a strict layer DAG (§Layers). Remix's response builds on headers, mime, and html-template this way, and our mail builds on mime-headers, base64, and quoted-printable.
-3. **No dependencies outside the family.** The one exception is crypto: it defaults to WebCrypto and is pluggable, and a package that needs an incremental hash takes @noble/hashes as an optional peer.
-4. **Web standards are the API.** Inputs and outputs are `Uint8Array`, `string`, `ReadableStream`, `Request`/`Response`, `Headers`, `Blob`/`File`. Streaming transforms are `TransformStream` subclasses used like the platform's own (`stream.pipeThrough(new Lines.DecoderStream())`, as with `TextDecoderStream` and Deno's `TextLineStream`). Where a platform type is close, extend it rather than invent one, as Remix's `SuperHeaders extends Headers` does.
-5. **A small, stable API before 1.0.** Each package documents what it does not do. Its README lists the libraries it replaces, and its "Why use this over" section lists the differences that are easy to miss when switching from them.
-6. **Same coverage as what we replace.** A package that replaces a popular library solves the same problem with its own API and implementation, and covers every case that library's tests cover, with a `PARITY.md` mapping each upstream test to ours or to the reason it doesn't apply (details in [architecture.md](architecture.md#parity-with-the-replaced-library)). We port upstream benchmarks too, and benchmark every package against the library it replaces ([architecture.md](architecture.md#benchmarks)). It reaches 1.0 only when those tests and the oracle tests both pass and performance is comparable or better.
-7. **Don't rebuild existing web-standard packages.** If Remix, noble, jose, fflate, or another web-standard package already does it well, we point to it (§Not building).
-8. **One umbrella package for discovery.** `portable` (unscoped, currently unclaimed on npm) re-exports every package as a subpath (`portable/lines`, `portable/mail`), exactly like `remix/headers`. We still publish and version each `@portable/*` package on its own.
+1. **One package per problem.** Each package solves a problem a developer would name, such as "split a stream into lines", "compose an email", or "verify DKIM". It is not one function like is-odd, and it is not a grab bag. As a rough test, code under about 50 lines with no edge cases worth a test suite is an internal helper. If its README needs two unrelated "what it's for" headings, it is two packages.
+2. **Compose upward.** Higher packages build on Portable packages in lower layers. The dependency graph is a strict layer DAG, shown under [Layers](#layers-bottom-up). Remix's response builds on headers, mime, and html-template this way. Our mail builds on mime-headers, base64, and quoted-printable.
+3. **No dependencies outside the family.** The one exception is crypto, which defaults to WebCrypto and is pluggable. If a package needs an incremental hash, it takes @noble/hashes as an optional peer.
+4. **Web standards are the API.** Inputs and outputs are platform types: `Uint8Array`, `string`, `ReadableStream`, `Request`, `Response`, `Headers`, `Blob`, and `File`. Streaming transforms are `TransformStream` subclasses, used like the platform's own `TextDecoderStream` and Deno's `TextLineStream`. You write `stream.pipeThrough(new Lines.DecoderStream())`. Where a platform type is close, extend it rather than invent one, as Remix's `SuperHeaders extends Headers` does.
+5. **A small, stable API before 1.0.** Each package documents what it does not do. Its README lists the libraries it replaces. Its "Why use this over" section lists the differences that are easy to miss when you switch from them.
+6. **Same coverage as what we replace.** When a package replaces a popular library, it solves the same problem with its own API and implementation. It covers every case that the library's tests cover. Its `PARITY.md` maps each upstream test to ours or to the reason it doesn't apply, as [architecture.md](architecture.md#parity-with-the-replaced-library) describes. We port upstream benchmarks too, and [benchmark](architecture.md#benchmarks) every package against the library it replaces. A package reaches 1.0 only when those tests and the oracle tests pass and its performance is comparable or better.
+7. **Don't rebuild existing web-standard packages.** We point to Remix, noble, jose, fflate, or another web-standard package when it already does the job well. [Not building](#not-building-point-to-these-instead) lists them.
+8. **One umbrella package for discovery.** The unscoped portable package re-exports every package as a subpath, such as `portable/lines` or `portable/mail`, exactly like `remix/headers`. The name is still unclaimed on npm. We still publish and version each @portable package on its own.
 
-9. **`/node` entrypoints where Node helps.** The main entry of every package is web-standard only. A package may add a `./node` subpath when Node has a better API, or to convert between Node and web types. It is the only code allowed to import `node:*` (an oxlint override on that package's `src/node/**`), it never changes the main API, and no other Portable package imports it. `streams/node` and `sockets/node` exist, and `streams/node` is described below. The other candidates:
-   - `dns/node`: a resolver backed by `node:dns/promises`, so Node users skip DNS-over-HTTPS.
-   - `png/node`: sync inflate/deflate via `node:zlib`, so Node users get a sync API without adding fflate.
+9. **`/node` entrypoints where Node helps.** The main entry of every package is web-standard only. If Node has a better API, or you need to convert between Node and web types, a package may add a `./node` subpath. That subpath is the only code allowed to import `node:*`, through an oxlint override on the package's `src/node/**`. It never changes the main API, and no other Portable package imports it. `streams/node` and `sockets/node` exist today, and the section below describes `streams/node`. The other candidates are these:
+   - `dns/node`: a resolver backed by `node:dns/promises`, which lets Node skip DNS-over-HTTPS.
+   - `png/node`: sync inflate and deflate through `node:zlib`, which gives Node a sync API without fflate.
 
 ## Layers, bottom up
 
-Each line lists the `@portable/*` packages a package depends on, from its `package.json`. Nothing depends on a higher layer.
+Each line lists the Portable packages that one package depends on, as its `package.json` lists them. Nothing depends on a higher layer.
 
 ```
 L3  mail-auth     → arc, dkim, dmarc, spf, mime-headers, timers
@@ -74,7 +74,7 @@ L0  base64, binary, charset, lines, quoted-printable → bytes, streams
 
 #### streams bridge API
 
-`ReadableStream.from()` and `for await (const chunk of stream)` are not in every target browser yet. The bridge works without them and uses the native functions where they exist:
+Some target browsers don't have `ReadableStream.from()` or `for await (const chunk of stream)` yet. The bridge works without them and uses the native functions where they exist:
 
 | Function                                           | Does                                                                                                                                                                                                                                  |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -84,15 +84,15 @@ L0  base64, binary, charset, lines, quoted-printable → bytes, streams
 | `map`, `filter`, `tap`, `batch(n)`                 | Small `TransformStream` factories for the through2 cases.                                                                                                                                                                             |
 | `toArray`, `toBytes`, `toBlob`, `toText`, `toJson` | Collectors, which accept a stream or any async iterable.                                                                                                                                                                              |
 
-**Node interop** is in one subpath, `@portable/streams/node`, as ox ships `ox/node`. Its `src/node/**` is the only code in the package allowed to import `node:*`, and no other Portable package imports it. It's a plain `./node` export, without a `node` condition ([decision](decisions.md#portablestreamsnode-is-a-plain-subpath-export)). It has only the conversion that Node's built-ins lack ([decision](decisions.md#portablestreamsnode-has-only-towebs-two-functions)):
+**Node interop** is in one subpath, `@portable/streams/node`, as ox ships `ox/node`. Its `src/node/**` is the only code in the package allowed to import `node:*`. No other Portable package imports it. It's a plain `./node` export, [without a `node` condition](decisions.md#portablestreamsnode-is-a-plain-subpath-export). It has [only the conversion](decisions.md#portablestreamsnode-has-only-towebs-two-functions) that Node's built-ins lack:
 
 | Function                                     | Does                                                                                                                                                                                                                                                                                                                                                                                |
 | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `toWeb(readable)` / `toWebObjects(readable)` | Converts a Node `Readable` of bytes to a `ReadableStream<Uint8Array>`, or an object-mode one to a `ReadableStream<unknown>`. `Buffer` chunks become plain `Uint8Array`s, and strings from `setEncoding` are encoded back to their bytes. The `Readable` is read only when the stream is read. Errors, `destroy()`, and cancel propagate in both directions, and both take `signal`. |
 
-For the other directions, `Readable.fromWeb`, `Writable.toWeb`, `Writable.fromWeb`, `Duplex.toWeb`, and `Duplex.fromWeb` in `node:stream` already work.
+Node's own functions already work for the other directions. They are `Readable.fromWeb`, `Writable.toWeb`, `Writable.fromWeb`, `Duplex.toWeb`, and `Duplex.fromWeb` in `node:stream`.
 
-A Node `Readable` is already an async iterable, so `fromIterable(nodeReadable)` also works without the `./node` subpath.
+You can also pass a Node `Readable` to `fromIterable` without the `./node` subpath, because it is already an async iterable.
 
 ```ts
 import * as Streams from '@portable/streams';
@@ -167,7 +167,7 @@ await Streams.toText(Streams.fromIterable(rows()).pipeThrough(upper)); // 'AB'
 
 ## Not building (point to these instead)
 
-These libraries already run in every runtime with no Node dependencies: jose, noble, fflate, modern-tar, multitars, aws4fetch, otpauth, cbor-x, @msgpack/msgpack, and postal-mime. For each common task, the site's [web platform](../site/src/pages/web-platform.mdx) page lists a Portable package or another project's package. Another project's package is one of these libraries; a Remix package from the table below; or another package that runs everywhere, such as eventemitter3, srvx, crossws, pathe, ofetch, or ufo. The [unjs decision](decisions.md#unjs-packages-are-listed-and-benchmarked-not-rebuilt) lists the unjs packages we checked. Add a row to that page when you decide not to build a package. Remix 3 packages already handle the tasks below, so we don't plan a content-disposition or cookie-signature package:
+Many libraries already run in every runtime with no Node dependencies. Among them are jose, noble, fflate, modern-tar, multitars, aws4fetch, otpauth, cbor-x, @msgpack/msgpack, and postal-mime. For each common task, the site's [web platform](../site/src/pages/web-platform.mdx) page lists a Portable package or another project's package. That other package may be one of these libraries or a Remix package from the table below. It may also be another package that runs everywhere, such as eventemitter3, srvx, crossws, pathe, ofetch, or ufo. The [unjs decision](decisions.md#unjs-packages-are-listed-and-benchmarked-not-rebuilt) lists the unjs packages we checked. Add a row to that page when you decide not to build a package. We don't plan a content-disposition or cookie-signature package, because Remix 3 packages already handle the tasks below:
 
 | Need                                                                                                         | Use                                                                                                                 | Effect on our list                                                                                                                                     |
 | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -185,8 +185,8 @@ These libraries already run in every runtime with no Node dependencies: jose, no
 ## Build order
 
 1. L0 in parallel: lines, streams, base64, quoted-printable, dns-packet, then charset (needs its table generator).
-2. L1: json-stream, mime-headers, then image-size, exif, png.
-3. L2: mail and dns first (pure composition of what exists), then dkim, webhooks, oauth1.
+2. L1: json-stream and mime-headers, then image-size, exif, and png.
+3. L2: mail and dns first, since they only compose what exists, then dkim, webhooks, and oauth1.
 4. L3: spf, dkim-based arc, dmarc, then mail-auth.
 5. We build mime-stream just before dkim needs it.
 

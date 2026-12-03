@@ -19,14 +19,14 @@ export declare namespace answer {
 }
 
 /**
- * Answers one encoded message without a transport. It decodes `message`, calls the methods that
- * the message requests, and resolves with the encoded reply to send back, or `undefined` when there
- * is nothing to send. It keeps no state between messages, so it works on a server that can be
- * evicted from memory between messages, such as a Durable Object that accepts WebSockets with
- * hibernation. It can't stream a result: streaming sends each value in its own message and waits
- * for the client's `$/stream/credit`, so the server has to keep the stream in memory between
- * messages. If a method returns an async iterable or a `ReadableStream`, `answer` cancels it and
- * replies with error code `-32603`.
+ * Answers one encoded message without a transport. It decodes `message` and calls the methods that
+ * the message requests. It resolves with the encoded reply to send back, or with `undefined` when
+ * there is nothing to send. Because it keeps no state between messages, it works on a server that
+ * can be evicted from memory between messages, such as a Durable Object that accepts WebSockets
+ * with hibernation. It can't stream a result, because streaming sends each value in its own message
+ * and waits for the client's `$/stream/credit`. Between those messages, the server has to keep the
+ * stream in memory. If a method returns an async iterable or a `ReadableStream`, `answer` cancels
+ * it and replies with error code `-32603`.
  *
  * @example
  * ```ts

@@ -1,14 +1,18 @@
 # Test parity
 
+These tables map each upstream test to our test for the same case. When a case doesn't apply, the row gives the reason.
+
 Upstream suites:
 
-- [pbkdf2 3.1.7](https://github.com/browserify/pbkdf2) `test/index.js` and `test/fixtures.json`. The fixtures are copied to `fixtures/pbkdf2.json` (MIT, Daniel Cousens).
-- [pbkdf2-password 1.2.1](https://github.com/mcollina/pbkdf2-password) `test.js` (MIT, Matteo Collina).
-- Node.js 24 `test/parallel/test-crypto-pbkdf2.js`, for `node:crypto`'s `pbkdf2` and `pbkdf2Sync`.
-- [passlib 1.7.4](https://foss.heptapod.net/python-libs/passlib) `passlib/tests/test_handlers_pbkdf2.py` and the generic `HandlerCase` tests in `passlib/tests/utils.py` that apply to `pbkdf2_sha256` (BSD). The known hashes are copied into `Password.conformance.ts`.
-- RFC 6070 §2 (PBKDF2-HMAC-SHA1) and RFC 7914 §11 (PBKDF2-HMAC-SHA256) test vectors.
+- [pbkdf2 3.1.7](https://github.com/browserify/pbkdf2) `test/index.js` and `test/fixtures.json`
+- [pbkdf2-password 1.2.1](https://github.com/mcollina/pbkdf2-password) `test.js`
+- Node.js 24 `test/parallel/test-crypto-pbkdf2.js`, for `node:crypto`'s `pbkdf2` and `pbkdf2Sync`
+- [passlib 1.7.4](https://foss.heptapod.net/python-libs/passlib) `passlib/tests/test_handlers_pbkdf2.py`, and the generic `HandlerCase` tests in `passlib/tests/utils.py` that apply to `pbkdf2_sha256`
+- the PBKDF2-HMAC-SHA1 test vectors in RFC 6070 §2 and the PBKDF2-HMAC-SHA256 vectors in RFC 7914 §11
 
-Test names below are `describe > test` in `Password.conformance.ts` unless another file is named. Vectors are checked by building the PHC string for the expected output and calling `verify`, because `hash` always picks a random salt.
+We copied pbkdf2's fixtures to `fixtures/pbkdf2.json` under its MIT license (Daniel Cousens). passlib's known hashes are copied into `Password.conformance.ts` under its BSD license. pbkdf2-password is MIT licensed (Matteo Collina).
+
+Test names below are `describe > test` in `Password.conformance.ts` unless another file is named. Because `hash` always picks a random salt, the tests check each vector by building the PHC string for the expected output and calling `verify`.
 
 ## RFC vectors
 

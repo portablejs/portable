@@ -1,28 +1,40 @@
 # Test parity
 
+These tables map each upstream test to our test for the same case. When a case doesn't apply, the row gives the reason.
+
 Upstream suites:
 
 - [csv-parse 7.0.3 `test/`](https://github.com/adaltas/node-csv/tree/master/packages/csv-parse/test), every `.ts` and `.js` file.
 - [csv-stringify 6.9.0 `test/`](https://github.com/adaltas/node-csv/tree/master/packages/csv-stringify/test), by file.
 - [papaparse 5.7.0 `tests/test-cases.js` and `tests/node-tests.js`](https://github.com/mholt/PapaParse/tree/master/tests).
-- [csv-spectrum 2.0.0](https://github.com/max-mapper/csv-spectrum), which csv-parse's `spectrum.js` runs. Its CSV and JSON files are copied into `fixtures/spectrum/` (BSD-2-Clause, Max Ogden). `location_coordinates.json` is corrected to the phone number its CSV contains (csv-spectrum #20, the reason csv-parse skips it).
+- [csv-spectrum 2.0.0](https://github.com/max-mapper/csv-spectrum), which csv-parse's `spectrum.js` runs. Its CSV and JSON files are copied into `fixtures/spectrum/` under its BSD-2-Clause license (Max Ogden). We corrected `location_coordinates.json` to the phone number its CSV contains. The mismatch is csv-spectrum #20, and it is the reason csv-parse skips the file.
 
 fast-csv is compared in the benchmark only. Its tests cover the same RFC 4180 cases through a Node stream API.
 
-Test names below are `describe > test` in the conformance files: `decode.conformance.ts` (csv-parse, RFC 4180), `papaparse.conformance.ts`, `encode.conformance.ts` (csv-stringify, papaparse unparse, `EncoderStream`), `DecoderStream.conformance.ts` and `issues.conformance.ts`. Every decode case runs through `decode` and through `DecoderStream` fed whole, one character at a time, one byte at a time and in random text and byte chunks (`decodeAll` in `utils.ts`).
+Test names below are `describe > test` in the conformance files:
 
-Options we leave out, and why, so the rows below can point here:
+- `decode.conformance.ts`: csv-parse and RFC 4180
+- `papaparse.conformance.ts`
+- `encode.conformance.ts`: csv-stringify, papaparse unparse, and `EncoderStream`
+- `DecoderStream.conformance.ts`
+- `issues.conformance.ts`
 
-- **Type conversion** (csv-parse `cast`, `cast_date`; papaparse `dynamicTyping`, `transform`): values stay strings. Map rows with `Streams.map` or `Array.prototype.map`.
-- **Row hooks and selection** (csv-parse `on_record`, `on_skip`, `objname`, `from`, `to`, `from_line`, `to_line`, `skip_records_with_error`, `skip_records_with_empty_values`; papaparse `preview`, `step`, `chunk`, `skipFirstNLines`, pause, and resume): filter or stop reading the stream instead. Cancelling the reader stops the parse.
-- **Trimming** (csv-parse `trim`, `ltrim`, `rtrim`; papaparse `skipEmptyLines: 'greedy'`): under RFC 4180, spaces are part of the field. Trim in a map.
-- **Comments** (csv-parse `comment`, `comment_no_infix`; papaparse `comments`): not part of RFC 4180. Filter rows instead.
-- **Escape characters other than a doubled quote** (csv-parse `escape`; papaparse `escapeChar`): in RFC 4180, a quote is escaped by doubling it.
-- **Multi-character delimiters, record delimiters, and quotes, and delimiter guessing** (csv-parse `delimiter` arrays, `record_delimiter`, `delimiter_auto`, `quote: '$$'`; papaparse `delimitersToGuess`, `newline`): `delimiter` and `quote` are one character, and CRLF, LF, and CR always end a row.
-- **Header renaming and grouping** (csv-parse `columns` functions and `false` entries, `group_columns_by_name`, `ignore_last_delimiters`; papaparse `transformHeader`): rename keys in a map, or pass `header` as an array.
-- **Parse metadata** (csv-parse `info`, `raw`, `info.*`; papaparse `meta`, `errors`, cursor positions): errors are thrown, and rows are plain arrays or objects.
-- **Node stream API** (events, `pipe`, `destroy`, `finished`, callbacks, `ResizableBuffer`, option normalization, and snake_case options): `DecoderStream` is a `TransformStream`.
-- **Browser and network inputs** (papaparse `download`, `worker`, `File`, `beforeFirstChunk`): pass `fetch(url).body` or `file.stream()` to `DecoderStream`.
+`decodeAll` in `utils.ts` runs each decode case through `decode` and through `DecoderStream`. It feeds the stream the whole input, one character at a time, one byte at a time, and in random text and byte chunks.
+
+We leave out the options in this table. Rows below give the option group's name as the reason.
+
+| Option group                                                                          | Upstream options                                                                                                                                                                                                           | Instead                                                                           |
+| ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| **Type conversion**                                                                   | csv-parse `cast`, `cast_date`; papaparse `dynamicTyping`, `transform`                                                                                                                                                      | Values stay strings. Map rows with `Streams.map` or `Array.prototype.map`.        |
+| **Row hooks and selection**                                                           | csv-parse `on_record`, `on_skip`, `objname`, `from`, `to`, `from_line`, `to_line`, `skip_records_with_error`, `skip_records_with_empty_values`; papaparse `preview`, `step`, `chunk`, `skipFirstNLines`, pause, and resume | Filter or stop reading the stream instead. Cancelling the reader stops the parse. |
+| **Trimming**                                                                          | csv-parse `trim`, `ltrim`, `rtrim`; papaparse `skipEmptyLines: 'greedy'`                                                                                                                                                   | Under RFC 4180, spaces are part of the field. Trim in a map.                      |
+| **Comments**                                                                          | csv-parse `comment`, `comment_no_infix`; papaparse `comments`                                                                                                                                                              | RFC 4180 has no comments. Filter rows instead.                                    |
+| **Escape characters other than a doubled quote**                                      | csv-parse `escape`; papaparse `escapeChar`                                                                                                                                                                                 | In RFC 4180, a quote is escaped by doubling it.                                   |
+| **Multi-character delimiters, record delimiters, and quotes, and delimiter guessing** | csv-parse `delimiter` arrays, `record_delimiter`, `delimiter_auto`, `quote: '$$'`; papaparse `delimitersToGuess`, `newline`                                                                                                | `delimiter` and `quote` are one character. CRLF, LF, and CR always end a row.     |
+| **Header renaming and grouping**                                                      | csv-parse `columns` functions and `false` entries, `group_columns_by_name`, `ignore_last_delimiters`; papaparse `transformHeader`                                                                                          | Rename keys in a map, or pass `header` as an array.                               |
+| **Parse metadata**                                                                    | csv-parse `info`, `raw`, `info.*`; papaparse `meta`, `errors`, cursor positions                                                                                                                                            | Errors are thrown. Rows are plain arrays or objects.                              |
+| **Node stream API**                                                                   | events, `pipe`, `destroy`, `finished`, callbacks, `ResizableBuffer`, option normalization, and snake_case options                                                                                                          | `DecoderStream` is a `TransformStream`.                                           |
+| **Browser and network inputs**                                                        | papaparse `download`, `worker`, `File`, `beforeFirstChunk`                                                                                                                                                                 | Pass `fetch(url).body` or `file.stream()` to `DecoderStream`.                     |
 
 ## csv-parse
 
@@ -166,7 +178,7 @@ Options we leave out, and why, so the rows below can point here:
 
 ## papaparse
 
-`papaparse.conformance.ts` and `encode.conformance.ts` use papaparse's descriptions as test names, so a case with the same name covers the upstream case. Cases not listed here have a test of the same name.
+`papaparse.conformance.ts` and `encode.conformance.ts` use papaparse's descriptions as test names, so our test with the same name covers the upstream case. Cases not listed here have a test of the same name.
 
 ### Core Parser Tests
 
@@ -261,7 +273,7 @@ Options we leave out, and why, so the rows below can point here:
 
 ## Known upstream issues
 
-Found by running each library on crafted input (`csv.oracle.test.ts` and a probe script) and by reading their tests. Each has a test in `issues.conformance.ts`.
+We found these by reading each library's tests and by running each library on crafted input in `csv.oracle.test.ts` and a probe script. Each has a test in `issues.conformance.ts`.
 
 | Issue                                                                                                                                               | Test                                                         |
 | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
@@ -280,10 +292,12 @@ Found by running each library on crafted input (`csv.oracle.test.ts` and a probe
 
 ## Oracle tests
 
-`csv.oracle.test.ts` compares `decode` and `DecoderStream` (random byte chunks) with csv-parse (`bom`, `relax_quotes`, and `skip_empty_lines` set, which match RFC 4180 plus our defaults) and with papaparse (`skipEmptyLines`), on random rows built from delimiters, quotes, CR, LF, CRLF, spaces, tabs, and multi-byte characters, plus csv-spectrum. It compares `encode` with csv-stringify (`\n` line breaks) and papaparse `unparse` (plus the final `\r\n`). Inputs where they disagree with RFC 4180 are left out: papaparse quotes fields with leading or trailing whitespace, and csv-stringify's custom record delimiters leave a lone LF bare.
+`csv.oracle.test.ts` compares `decode` with csv-parse and papaparse on csv-spectrum and on random rows. The rows are built from delimiters, quotes, CR, LF, CRLF, spaces, tabs, and multi-byte characters. It compares `DecoderStream` the same way, with the input in random byte chunks. csv-parse runs with `bom`, `relax_quotes`, and `skip_empty_lines` set, which match RFC 4180 plus our defaults. papaparse runs with `skipEmptyLines`.
 
-`csv.fuzz.oracle.test.ts` compares `decode` with csv-parse on rows that csv-stringify writes and on random CSV-like text, whenever csv-parse accepts the text and `decode` doesn't throw. The test passes all three line breaks to csv-parse as record delimiters, because without that option csv-parse uses the first line break it sees as the only delimiter. It leaves out text with a space or tab after a quote, because `decode` skips whitespace after a closing quote. The test also checks that csv-parse reads back every row `encode` writes.
+The test also compares `encode` with csv-stringify, set to `\n` line breaks, and with papaparse `unparse`, plus the final `\r\n`. It leaves out inputs where the libraries disagree with RFC 4180. papaparse quotes fields with leading or trailing whitespace. csv-stringify's custom record delimiters leave a lone LF bare.
+
+`csv.fuzz.oracle.test.ts` compares `decode` with csv-parse whenever csv-parse accepts the text and `decode` doesn't throw. The input is rows from csv-stringify and random CSV-like text. The test passes all three line breaks to csv-parse as record delimiters, because without that option csv-parse uses the first line break it sees as the only delimiter. It leaves out text with a space or tab after a quote, because `decode` skips whitespace after a closing quote. The test also checks that csv-parse reads back every row `encode` writes.
 
 ## Benchmarks
 
-csv-parse's and papaparse's suites have no benchmarks in their test directories. `csv.bench.ts` compares one-shot and streaming decode and encode of 5,000 order rows with csv-parse, csv-stringify, papaparse, and fast-csv, and fails if any is more than 25% faster.
+csv-parse's and papaparse's suites have no benchmarks in their test directories. `csv.bench.ts` times one-shot and streaming decode and encode of 5,000 order rows against csv-parse, csv-stringify, papaparse, and fast-csv. It fails if any of them is more than 25% faster.

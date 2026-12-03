@@ -1,8 +1,10 @@
 # Test parity
 
+These tables map each upstream test to our test for the same case. When a case doesn't apply, the row gives the reason.
+
 Upstream suites:
 
-- [ndjson 2.0.0 `test/index.js`](https://github.com/ndjson/ndjson.js/blob/master/test/index.js). `data.ndjson` is its `test/data.txt` (BSD-3-Clause).
+- [ndjson 2.0.0 `test/index.js`](https://github.com/ndjson/ndjson.js/blob/master/test/index.js). `data.ndjson` is its `test/data.txt`, under the BSD-3-Clause license.
 - [stream-json 3.7.0 `tests/`](https://github.com/uhop/stream-json/tree/master/tests): the JSON Lines tests only. The rest of stream-json is covered by @portable/json-stream.
 
 Test names below are the `describe > test` names in `jsonl.conformance.ts`.
@@ -20,7 +22,7 @@ Test names below are the `describe > test` names in `jsonl.conformance.ts`.
 
 ## stream-json
 
-`tests/web/*` repeat the `tests/node/*` cases through web stream wrappers, with "(web)" in the name, and each maps to the row of the same node test.
+`tests/web/*` repeat the `tests/node/*` cases through web stream wrappers, with "(web)" in the name. Each of them maps to the row of the same node test.
 
 | Upstream test                                                                        | Covered by                                                                                                     | Notes                                                                                                                                                |
 | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |

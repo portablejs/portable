@@ -1,8 +1,10 @@
 # Test parity
 
-Upstream suites: [libqp 3.0.1](https://github.com/nodemailer/libqp/tree/v3.0.1/test) (`libqp-test.ts`, `property-test.ts`, `legacy-test.ts`, `complexity-test.ts`, `package/*`) and [quoted-printable 1.0.1 `tests/tests.js`](https://github.com/mathiasbynens/quoted-printable/blob/master/tests/tests.js). Both are MIT.
+These tables map each upstream test to our test for the same case. When a case doesn't apply, the row gives the reason.
 
-libqp's `encode(x)` is `encode(x, { lineLength: false })` here, and its `wrap(encode(x), n)` is `encode(x, { lineLength: n })`. There is no separate `wrap()`, so a `wrap()` test is ported as an `encode()` of the bytes whose encoding is the string upstream wraps. A `wrap()` test of a string that `encode()` never produces has no equivalent, and its row says so.
+Upstream suites: [libqp 3.0.1](https://github.com/nodemailer/libqp/tree/v3.0.1/test) and [quoted-printable 1.0.1 `tests/tests.js`](https://github.com/mathiasbynens/quoted-printable/blob/master/tests/tests.js). Both are MIT. From libqp we ported `libqp-test.ts`, `property-test.ts`, `legacy-test.ts`, `complexity-test.ts`, and `package/*`.
+
+libqp's `encode(x)` is `encode(x, { lineLength: false })` here. Its `wrap(encode(x), n)` is `encode(x, { lineLength: n })`. We have no separate `wrap()`. Instead, we port each `wrap()` test as an `encode()` of the bytes whose encoding is the string upstream wraps. If `encode()` never produces the string a `wrap()` test uses, the test has no equivalent and its row says so.
 
 The tests compare with libqp 3.0.1, installed from npm as libqp3. libqp 2.1.3 is installed as libqp and compared where 3.0.1 did not change its output.
 
@@ -95,7 +97,7 @@ The tests compare with libqp 3.0.1, installed from npm as libqp3. libqp 2.1.3 is
 
 ## libqp `property-test.ts`
 
-`properties.conformance.ts`. libqp generates inputs with fast-check. These tests use the same kinds of input (special bytes, text fragments, quoted-printable fragments, chunk sizes 1 to 16) from a seeded generator in `utils.ts`, 200 inputs per property.
+`properties.conformance.ts`. libqp generates inputs with fast-check. These tests use the same kinds of input from a seeded generator in `utils.ts`, with 200 inputs per property. The inputs are special bytes, text fragments, quoted-printable fragments, and chunk sizes 1 to 16.
 
 | Upstream test                                                                                       | Covered by                                                              | Notes                                                         |
 | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------- |
@@ -140,7 +142,7 @@ Differential tests against libqp 2.1.3. `quoted-printable.oracle.test.ts` covers
 
 ## libqp `complexity-test.ts`
 
-`linear-time.bench.ts` (Node only, since it times runs).
+`linear-time.bench.ts`, which runs only in Node because it times runs.
 
 | Upstream test                                  | Covered by                                              | Notes                                                                                                     |
 | ---------------------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
@@ -153,7 +155,7 @@ Differential tests against libqp 2.1.3. `quoted-printable.oracle.test.ts` covers
 
 ## libqp `package/package-test.ts` and `package/types-consumer-test.ts`
 
-Skipped. They test libqp's dual CommonJS and ES module build, its old deep import path and its declaration files. This package is ES modules only, built by zile, and declaration output is checked by `isolatedDeclarations` and `pnpm check:types`.
+Skipped. They test libqp's dual CommonJS and ES module build, its old deep import path and its declaration files. This package is ES modules only and zile builds it. `isolatedDeclarations` and `pnpm check:types` check its declaration output.
 
 ## quoted-printable `tests/tests.js`
 
@@ -177,7 +179,7 @@ Skipped. They test libqp's dual CommonJS and ES module build, its old deep impor
 | decode: Soft line break example from the RFC     | `decode() > soft line break example from the RFC`                                   |                                                                                                                                   |
 | decode: UTF-8 can be used for non-ASCII symbols  | `decode() > UTF-8 can be used for non-ASCII symbols`                                |                                                                                                                                   |
 
-quoted-printable's `decode()` also removes `=` before a lone CR. We follow RFC 2045 and libqp: a soft line break is `=` before CRLF, LF, or the end of the input.
+quoted-printable's `decode()` also removes `=` before a lone CR. We follow RFC 2045 and libqp, where a soft line break is `=` before CRLF, LF, or the end of the input.
 
 ## Known upstream issues
 
@@ -204,4 +206,4 @@ quoted-printable's `decode()` also removes `=` before a lone CR. We follow RFC 2
 
 ## Benchmarks
 
-Neither library has benchmarks. `quoted-printable.bench.ts` compares `encode()`, `decode()`, and both streams with libqp 2.1.3, libqp 3.0.1, and quoted-printable on 512 KB of text and 256 KB of random bytes, and fails if any of them is more than 25% faster. There is no platform API for quoted-printable to compare with.
+Neither library has benchmarks. `quoted-printable.bench.ts` times `encode()`, `decode()`, and both streams on 512 KB of text and 256 KB of random bytes. It compares them with libqp 2.1.3, libqp 3.0.1, and quoted-printable, and fails if any of them is more than 25% faster. There is no platform API for quoted-printable to compare with.

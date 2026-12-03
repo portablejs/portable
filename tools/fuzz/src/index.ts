@@ -22,14 +22,14 @@ export const runs: number = Number(env.FUZZ_RUNS) || 100;
 export const timeout = 2000;
 
 /**
- * Checks a property with fast-check for {@link runs} runs. A failure prints the seed and path, and
- * `FUZZ_SEED` and `FUZZ_PATH` replay it. Set `FUZZ_PATH` only together with `-t` for that one test,
- * because a path belongs to one property.
+ * Checks a property with fast-check for {@link runs} runs. When a run fails, it prints the seed and
+ * path, and you can replay the failure with `FUZZ_SEED` and `FUZZ_PATH`. Set `FUZZ_PATH` only
+ * together with `-t` for that one test, because a path belongs to one property.
  *
- * A run fails when it takes longer than {@link timeout}, so a parser with a quadratic slowdown or a
- * stream that never closes fails the property instead of passing slowly. fast-check stops waiting
- * for an async run at the limit. It can't interrupt a sync run, so a sync run fails only after it
- * returns, and an infinite loop still hangs the test.
+ * A run fails if it takes longer than {@link timeout}. If a parser has a quadratic slowdown or a
+ * stream never closes, the property fails instead of passing slowly. fast-check stops waiting for
+ * an async run at the limit. Because it can't interrupt a sync run, a sync run fails only after it
+ * returns. An infinite loop still hangs the test.
  *
  * @example
  * test('decodes what it encodes', () => {

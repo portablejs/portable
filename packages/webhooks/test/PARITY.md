@@ -1,5 +1,7 @@
 # Test parity
 
+These tables map each upstream test to our test for the same case. When a case doesn't apply, the row gives the reason.
+
 Upstream suites, read at these versions:
 
 - [standardwebhooks 1.1.1 `libraries/javascript/src/webhook.test.ts`](https://github.com/standard-webhooks/standard-webhooks/blob/main/libraries/javascript/src/webhook.test.ts)
@@ -8,7 +10,7 @@ Upstream suites, read at these versions:
 - [@octokit/webhooks-methods 6.0.0 `test/sign.test.ts` and `test/verify.test.ts`](https://github.com/octokit/webhooks-methods.js/tree/main/test)
 - [@slack/bolt 5.1.0 `test/unit/receivers/verify-request.spec.ts`](https://github.com/slackapi/bolt-js/blob/main/test/unit/receivers/verify-request.spec.ts)
 
-Test vectors come from those suites (MIT), except the Slack example request, which is from [Slack's documentation](https://docs.slack.dev/authentication/verifying-requests-from-slack). Svix uses Standard Webhooks with `svix-` headers, which `Webhooks.standard` reads when the `webhook-` headers are missing, so the standardwebhooks and svix rows share the `standard` tests.
+Test vectors come from those suites (MIT), except the Slack example request, which is from [Slack's documentation](https://docs.slack.dev/authentication/verifying-requests-from-slack). Svix uses Standard Webhooks with `svix-` headers. `Webhooks.standard` reads those headers when the `webhook-` headers are missing, so the standardwebhooks and svix rows share the `standard` tests.
 
 ## standardwebhooks and svix
 
@@ -97,15 +99,15 @@ Test vectors come from those suites (MIT), except the Slack example request, whi
 | verifySlackRequest: should detect an invalid signature                   | `slack > rejects an invalid signature`    | `v0=invalid-signature` is malformed, and a well-formed wrong signature fails with `'signature'`. |
 | isValidSlackRequest: valid request, invalid timestamp, invalid signature | the three tests above                     | `verify` throws, and `.then(() => true, () => false)` turns that into a boolean.                 |
 
-Bolt's `HTTPModuleFunctions.spec.ts` tests the receiver around verification (body parsing, `ssl_check`, body size limits) and doesn't apply.
+Bolt's `HTTPModuleFunctions.spec.ts` doesn't apply, because it tests the receiver around verification: body parsing, `ssl_check`, and body size limits.
 
 ## Oracle
 
-`webhooks.oracle.test.ts` runs 50 random payloads per scheme through each upstream signer and checks that `sign` produces the same headers. It then checks that `verify` accepts and rejects the same requests as upstream for six cases: untouched, changed body, changed signature, wrong secret, a timestamp 400 s old and one 200 s old. Bodies reach `verify` as a `Request` streamed in random chunks of 1 to 64 bytes. Future timestamps are left out of that loop, because Stripe and Slack accept them (see below).
+`webhooks.oracle.test.ts` runs 50 random payloads per scheme through each upstream signer and checks that `sign` produces the same headers. It then checks that `verify` accepts and rejects the same requests as upstream in six cases. The request is untouched, or has a changed body, a changed signature, a wrong secret, a timestamp 400 s old, or a timestamp 200 s old. Bodies reach `verify` as a `Request` streamed in random chunks of 1 to 64 bytes. The loop leaves out future timestamps, because Stripe and Slack accept them, as the next section shows.
 
 ## Known upstream issues
 
-Each row has a test that shows our behavior.
+The test for each row shows our behavior.
 
 | Issue                                                       | What goes wrong upstream                                                                                                                                           | Ours                                                                                                                                     | Test                                                                                                                                                |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |

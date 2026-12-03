@@ -1,8 +1,10 @@
 # Test parity
 
-Upstream suite: [iconv-lite 0.7.3 `test/`](https://github.com/pillarjs/iconv-lite/tree/v0.7.3/test). This package only encodes, so decode-only tests map to "not applicable: decoding is `TextDecoder`". Test names below are `file > describe > test`.
+These tables map each iconv-lite test to our test for the same case. When a case doesn't apply, the row gives the reason. This package only encodes, so we map each decode-only test to "not applicable: decoding is `TextDecoder`".
 
-Besides the ported cases, `charset.oracle.test.ts` compares every code point of every charset, and 20 random strings with unmappable characters per charset, against iconv-lite. Each difference must match a reason in `explain()`, and every reason is listed under "Known upstream issues" or "API changes" below. `roundtrip.conformance.ts` checks that every code point we encode decodes back with `TextDecoder`. The check runs in Chromium for every charset, and in Node for the charsets where Node's ICU decoder agrees with WHATWG.
+Upstream suite: [iconv-lite 0.7.3 `test/`](https://github.com/pillarjs/iconv-lite/tree/v0.7.3/test). Test names below are `file > describe > test`.
+
+Besides the ported cases, `charset.oracle.test.ts` compares every code point of every charset, and 20 random strings with unmappable characters per charset, against iconv-lite. The test fails unless `explain()` gives a reason for each difference. Every reason is listed under "Known upstream issues" or "API changes" below. `roundtrip.conformance.ts` checks that every code point we encode decodes back with `TextDecoder`. The check runs in Chromium for every charset, and in Node for the charsets where Node's ICU decoder agrees with WHATWG.
 
 ## main-test.js
 
@@ -38,7 +40,7 @@ Besides the ported cases, `charset.oracle.test.ts` compares every code point of 
 | Untranslatable chars are converted to defaultCharSingleByte | `charsets > single-byte charsets > <name> > writes '?' for each unmappable character`       |                                                                                                            |
 | Convert from buffer                                         | not applicable                                                                              | Decoding.                                                                                                  |
 
-cp437, cp737, cp850, cp866 (as distinct from IBM866) and the other DOS and Mac code pages iconv-lite has are not WHATWG charsets and are phase 2.
+iconv-lite also has cp437, cp737, cp850, cp866, and other DOS and Mac code pages. They are not WHATWG charsets, so they are left for phase 2. cp866 is distinct from IBM866.
 
 ## Multi-byte: dbcs, big5, gbk, shiftjis
 
@@ -111,7 +113,7 @@ Each has a test here. The oracle accepts iconv-lite's differing bytes only for t
 | Shift_JIS and EUC-JP leave U+2212 MINUS SIGN unmappable, but WHATWG maps it to the code of U+FF0D.                                                                                                           | `charsets > Shift_JIS > encodes ¥, ‾, U+0080, halfwidth katakana, and the minus sign`                                                |
 | windows-125x and windows-874 write `?` for C1 controls that the WHATWG index maps to themselves.                                                                                                             | `charsets > single-byte charsets > windows-125x and windows-874 encode the C1 controls their index maps`                             |
 | Not a bug, a different table: iconv-lite's KOI8-U has box drawings at AE and BE where WHATWG's (KOI8-RU) has ў and Ў, its macintosh lacks € and U+F8FF, and its x-mac-cyrillic is the pre-Ukrainian variant. | `charsets > single-byte charsets > KOI8-U is KOI8-RU...`, `macintosh maps €...`, `x-mac-cyrillic is the Mac OS Ukrainian variant...` |
-| Labels padded with NUL, NBSP or other non-ASCII-whitespace match (fixed upstream after 0.7.3, #403).                                                                                                         | `labels > normalizeLabel > trims ASCII whitespace only`                                                                              |
+| Labels padded with NUL, NBSP, or other non-ASCII-whitespace match (fixed upstream after 0.7.3, #403).                                                                                                        | `labels > normalizeLabel > trims ASCII whitespace only`                                                                              |
 | Prototype keys such as `constructor` resolve as encodings (#328).                                                                                                                                            | `labels > normalizeLabel > returns undefined for unknown labels and object prototype keys`                                           |
 | Surrogate pairs split across stream chunks (#282).                                                                                                                                                           | `encode > EncoderStream > surrogate pairs split across chunks`                                                                       |
 | ISO-2022-JP is not supported by iconv-lite.                                                                                                                                                                  | `charsets > ISO-2022-JP > *` and `encode > unmappable characters > in ISO-2022-JP ...`                                               |

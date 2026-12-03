@@ -2,9 +2,10 @@ import { describe, expect, test } from 'vite-plus/test';
 import { decode, encode } from '@portable/quoted-printable';
 import { decodeText, latin1, utf8 } from './utils.js';
 
-// Ported from quoted-printable 1.0.1 tests/tests.js. That library works on byte strings: encode()
-// takes one and decode() returns one. Here encode() takes bytes or text and decode() returns bytes,
-// so the byte strings become `latin1()` bytes. Where line breaking differs, the comment says why.
+// Ported from quoted-printable 1.0.1 tests/tests.js. That library works on byte strings, which
+// encode() takes and decode() returns. Here encode() takes bytes or text and decode() returns
+// bytes. To match, the byte strings become `latin1()` bytes. Where line breaking differs, the
+// comment says why.
 
 const x = (count: number) => 'x'.repeat(count);
 const decodeBytes = (input: string) => String.fromCharCode(...decode(input));

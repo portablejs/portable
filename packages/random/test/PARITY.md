@@ -1,8 +1,17 @@
 # Test parity
 
-Upstream suites: [random-int 3.1.0 `test.js`](https://github.com/sindresorhus/random-int/blob/main/test.js), [crypto-random-string 6.0.0 `test.js`](https://github.com/sindresorhus/crypto-random-string/blob/main/test.js), [nanoid 6.0.2 `test/`](https://github.com/ai/nanoid/tree/main/test), [seedrandom 3.0.5 `test/`](https://github.com/davidbau/seedrandom/tree/master/test), and the `lodash.random`, `lodash.sample`, and `lodash.shuffle` modules of [lodash 4.17.21 `test/test.js`](https://github.com/lodash/lodash/blob/4.17.21/test/test.js). The reference vectors for xoshiro128** and SplitMix64 come from [rand_xoshiro 0.8.1](https://github.com/rust-random/rngs/tree/master/rand_xoshiro) (MIT or Apache-2.0), whose authors produced them with the C reference code.
+These tables map each upstream test to our test for the same case. When a case doesn't apply, the row gives the reason.
 
-Test names are `file > describe > test`. `random` is `random.conformance.ts`, `uniformity` is `uniformity.conformance.ts`, `seeded` is `seeded.conformance.ts`, and `oracle` is `random.oracle.test.ts`. The conformance files run in Node and in browsers, with the real `crypto.getRandomValues` in both, so the suites that nanoid and seedrandom run separately for browsers need no separate rows.
+Upstream suites: [random-int 3.1.0 `test.js`](https://github.com/sindresorhus/random-int/blob/main/test.js), [crypto-random-string 6.0.0 `test.js`](https://github.com/sindresorhus/crypto-random-string/blob/main/test.js), [nanoid 6.0.2 `test/`](https://github.com/ai/nanoid/tree/main/test), [seedrandom 3.0.5 `test/`](https://github.com/davidbau/seedrandom/tree/master/test), and the `lodash.random`, `lodash.sample`, and `lodash.shuffle` modules of [lodash 4.17.21 `test/test.js`](https://github.com/lodash/lodash/blob/4.17.21/test/test.js). The reference vectors for xoshiro128** and SplitMix64 come from [rand_xoshiro 0.8.1](https://github.com/rust-random/rngs/tree/master/rand_xoshiro), which is MIT or Apache-2.0 licensed. Its authors produced them with the C reference code.
+
+Test names are `file > describe > test`, where the file is one of these:
+
+- `random`: `random.conformance.ts`
+- `uniformity`: `uniformity.conformance.ts`
+- `seeded`: `seeded.conformance.ts`
+- `oracle`: `random.oracle.test.ts`
+
+The conformance files run in Node and in browsers, with the real `crypto.getRandomValues` in both. The suites that nanoid and seedrandom run separately for browsers therefore need no separate rows.
 
 ## random-int
 
@@ -74,7 +83,7 @@ Test names are `file > describe > test`. `random` is `random.conformance.ts`, `u
 
 ## seedrandom
 
-`seedrandom(seed)()` becomes `Random.seeded(seed).float()`. The generator is xoshiro128**, not ARC4, so the sequences differ.
+`seedrandom(seed)()` becomes `Random.seeded(seed).float()`. The sequences differ, because the generator is xoshiro128**, not ARC4.
 
 | Upstream test                                                                                       | Covered by                                                                                                                  | Notes                                                                                                                                                                                              |
 | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -111,7 +120,7 @@ Test names are `file > describe > test`. `random` is `random.conformance.ts`, `u
 
 ## Statistical tests
 
-`uniformity.conformance.ts` runs a chi-squared test on every function, once with `Random.seeded(20261018)` at p = 0.001 and once with `crypto.getRandomValues` at p = 1e-9. The seeded run gives the same result every time. The crypto run fails about once in a billion runs if the code is correct. The ranges include ones that are not powers of two (1 to 6, 0 to 36, 3 · 2^30 and 3 · 2^51 integers, 2^32 + 1 integers), where a modulo without rejection is biased, and `the chi-squared check` shows that the same sample sizes reject a modulo-biased draw and an off-by-one shuffle.
+`uniformity.conformance.ts` runs a chi-squared test on every function, once with `Random.seeded(20261018)` at p = 0.001 and once with `crypto.getRandomValues` at p = 1e-9. The seeded run gives the same result every time. The crypto run fails about once in a billion runs if the code is correct. The ranges include sizes that are not powers of two, where a modulo without rejection is biased. These are 1 to 6; 0 to 36; 3 · 2^30 and 3 · 2^51 integers; and 2^32 + 1 integers. `the chi-squared check` shows that the same sample sizes reject a modulo-biased draw and an off-by-one shuffle.
 
 ## Known upstream issues
 

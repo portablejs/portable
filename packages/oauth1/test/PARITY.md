@@ -1,10 +1,12 @@
 # Test parity
 
-Upstream suites: [oauth-1.0a 2.2.6 `test/`](https://github.com/ddo/oauth-1.0a/tree/master/test) and [oauth (node-oauth) 0.10.2 `tests/`](https://github.com/ciaranj/node-oauth/tree/master/tests). The RSA key pair in `fixtures/rsa-pkcs1.pem` and `fixtures/rsa-public.pem` is copied from node-oauth's `tests/oauthtests.js` (MIT, Ciaran Jessup). `fixtures/rsa-pkcs8.pem` is the same key converted with `crypto.createPrivateKey(pem).export({ type: 'pkcs8', format: 'pem' })`.
+These tables map each upstream test to our test for the same case. When a case doesn't apply, the row gives the reason.
 
-The RFC 5849 examples are in `rfc5849.conformance.ts`. They omit `oauth_version`, which this package always sends, so the tests add `oauth_version=1.0` to the RFC's base strings and compute the expected HMAC with WebCrypto.
+Upstream suites: [oauth-1.0a 2.2.6 `test/`](https://github.com/ddo/oauth-1.0a/tree/master/test) and [oauth (node-oauth) 0.10.2 `tests/`](https://github.com/ciaranj/node-oauth/tree/master/tests). The RSA key pair in `fixtures/rsa-pkcs1.pem` and `fixtures/rsa-public.pem` is copied from node-oauth's `tests/oauthtests.js`, under its MIT license (Ciaran Jessup). `fixtures/rsa-pkcs8.pem` is the same key converted with `crypto.createPrivateKey(pem).export({ type: 'pkcs8', format: 'pem' })`.
 
-`oauth1.oracle.test.ts` compares the `Authorization` header with oauth-1.0a on 300 random requests and 30 random JSON bodies with `oauth_body_hash`, sending form bodies in random chunks, and with node-oauth's `authHeader` on 100 random GET requests and 20 RSA-SHA1 requests. The generator avoids the inputs listed under "Known upstream issues", where we differ on purpose.
+The RFC 5849 examples are in `rfc5849.conformance.ts`. They omit `oauth_version`, which this package always sends. The tests therefore add `oauth_version=1.0` to the RFC's base strings and compute the expected HMAC with WebCrypto.
+
+`oauth1.oracle.test.ts` compares our `Authorization` header with the one from each library. Against oauth-1.0a, it runs 300 random requests and 30 random JSON bodies with `oauth_body_hash`, and sends form bodies in random chunks. Against node-oauth's `authHeader`, it runs 100 random GET requests and 20 RSA-SHA1 requests. The generator avoids the inputs listed under "Known upstream issues", where we differ on purpose.
 
 ## oauth-1.0a
 

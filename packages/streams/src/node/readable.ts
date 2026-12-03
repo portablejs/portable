@@ -10,14 +10,14 @@ export declare namespace toWeb {
 }
 
 /**
- * Converts a Node `Readable` of bytes to a `ReadableStream` of plain `Uint8Array` chunks. `Buffer`
- * chunks become `Uint8Array`s, and string chunks from a `Readable` with `setEncoding` are encoded
- * back to the bytes they came from. The stream reads from the `Readable` only when its reader asks
- * for a chunk, so a slow reader pauses the `Readable`.
+ * Converts a Node `Readable` of bytes to a `ReadableStream` of plain `Uint8Array` chunks. It
+ * converts `Buffer` chunks to `Uint8Array`s. If the `Readable` has `setEncoding`, its string chunks
+ * are encoded back to the bytes they came from. Because the stream reads from the `Readable` only
+ * when its reader asks for a chunk, a slow reader pauses the `Readable`.
  *
- * An error or a `destroy()` on the `Readable` errors the stream, and cancelling the stream destroys
- * the `Readable` with the cancel reason. A chunk that is neither bytes nor a string errors the
- * stream with a `TypeError`. For an object-mode `Readable`, use `toWebObjects`.
+ * An error or a `destroy()` call on the `Readable` errors the stream. Cancelling the stream
+ * destroys the `Readable` with the cancel reason. If a chunk is neither bytes nor a string, the
+ * stream errors with a `TypeError`. For an object-mode `Readable`, use `toWebObjects`.
  *
  * @example
  * ```ts
@@ -43,7 +43,7 @@ export declare namespace toWebObjects {
  * Converts an object-mode Node `Readable` to a `ReadableStream` of the same values. Bytes become
  * plain `Uint8Array`s and every other value passes through unchanged. The chunks are typed
  * `unknown`, because a `Readable` doesn't declare what it holds. Otherwise it works as `toWeb`
- * does: the stream reads one value each time its reader asks, errors propagate both ways, and
+ * does. The stream reads one value each time its reader asks. Errors propagate both ways, and
  * aborting `signal` destroys the `Readable`.
  *
  * @example

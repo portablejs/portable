@@ -110,10 +110,10 @@ export declare namespace parseHeaders {
 }
 
 /**
- * Splits a header block into fields. Reading stops at the first empty line, so a whole message can
- * be passed in, and the body isn't read. Each value is unfolded, with the whitespace around it
- * removed, and its encoded words are left as they are, because whether to decode them depends on
- * the field. The case of each name is kept, and a line without a colon is skipped.
+ * Splits a header block into fields. It stops at the first empty line and doesn't read the body, so
+ * you can pass in a whole message. It unfolds each value and removes the whitespace around it. It
+ * leaves encoded words as they are, because whether to decode them depends on the field. It keeps
+ * the case of each name and skips a line without a colon.
  *
  * @example
  * ```ts

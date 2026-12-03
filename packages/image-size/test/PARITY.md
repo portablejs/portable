@@ -1,8 +1,10 @@
 # Test parity
 
-Upstream suite: [image-size](https://github.com/image-size/image-size) `specs/*.spec.ts` at commit `06fad4f` (the last public commit, and npm's 2.0.4 adds bounds checks but no tests). The oracle test compares against image-size 2.0.4 from npm.
+These tables map each image-size test to our test for the same case. When a case doesn't apply, the row gives the reason.
 
-Fixtures in `fixtures/` are copied from image-size's `specs/images` (MIT, Copyright © 2013-Present Aditya Yadav). The icons in `fixtures/valid/ico/` are CC BY-SA 4.0 from iconarchive, as their `LICENSE.md` says. `fixtures/valid/png/animated.png` is a two-frame APNG made with Pillow for this package.
+Upstream suite: [image-size](https://github.com/image-size/image-size) `specs/*.spec.ts` at commit `06fad4f`, the last public commit. npm's 2.0.4 adds bounds checks but no tests, and the oracle test compares against it.
+
+We copied the files in `fixtures/` from image-size's `specs/images`, under its MIT license (Copyright © 2013-Present Aditya Yadav). The icons in `fixtures/valid/ico/` are CC BY-SA 4.0 from iconarchive, as their `LICENSE.md` says. `fixtures/valid/png/animated.png` is a two-frame APNG made with Pillow for this package.
 
 Tests load fixtures with `import.meta.glob(..., { query: '?url&inline' })`, which turns each file into a data URL that `fetch` reads in Node and in browsers. Plain `?inline` fails for extensions Vite doesn't know as assets, such as `.pfm`.
 
@@ -75,7 +77,7 @@ These test internal byte helpers. Our tests cover the formats that use them inst
 
 ## Known upstream issues
 
-We found these bugs and gaps in image-size 2.0.4 by reading its source and running it on crafted headers, because we couldn't reach its issue tracker. Each row has a test that would fail with image-size's behavior. One issue affects a fixture, `sample-multi.heic`, and the oracle test expects the correct size for it.
+We found these bugs and gaps in image-size 2.0.4 by reading its source and running it on crafted headers, because we couldn't reach its issue tracker. The test for each row would fail with image-size's behavior. One issue affects a fixture, `sample-multi.heic`, and the oracle test expects the correct size for it.
 
 | Issue                                                                                                                                                                                                  | Test                                                                                                                                                                                                                                                                             |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -100,7 +102,14 @@ We found these bugs and gaps in image-size 2.0.4 by reading its source and runni
 
 ## Oracle tests
 
-`parse.oracle.test.ts` compares every valid fixture with image-size and image-meta, and checks that all three reject every invalid one. image-meta returns `ktx` for KTX2, `jxl` for bare JPEG XL codestreams, and `tiff` for BigTIFF, so the test converts our type to image-meta's before it compares. `image-size.fuzz.oracle.test.ts` mutates the first 512 bytes of each valid fixture and compares `width`, `height`, and `type` whenever both libraries return a size. It leaves out HEIF and JPEG files, a Netpbm header without whitespace after its magic number, a Netpbm header whose size line isn't two numbers separated by one space, and results where image-size returns an undefined or zero width or height, because of the issues above. Its first runs found a PNM header that made `parse` throw a `RangeError` (`PNM > rejects a header whose height is a long run of binary data`).
+`parse.oracle.test.ts` compares our result for every valid fixture with image-size and image-meta. It also checks that all three reject every invalid one. image-meta returns `ktx` for KTX2, `jxl` for bare JPEG XL codestreams, and `tiff` for BigTIFF, so the test converts our type to image-meta's before it compares. `image-size.fuzz.oracle.test.ts` mutates the first 512 bytes of each valid fixture and compares `width`, `height`, and `type` whenever both libraries return a size. Because of the issues above, it leaves out these inputs:
+
+- HEIF and JPEG files
+- a Netpbm header without whitespace after its magic number
+- a Netpbm header whose size line isn't two numbers separated by one space
+- results where image-size returns an undefined or zero width or height
+
+Its first runs found a PNM header that made `parse` throw a `RangeError`. The regression test is `PNM > rejects a header whose height is a long run of binary data`.
 
 ## Stream behavior
 

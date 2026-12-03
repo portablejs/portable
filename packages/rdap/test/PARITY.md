@@ -1,19 +1,31 @@
 # Test parity
 
-This package replaces three libraries, and each one's tests were read as a list of cases:
+This package replaces three libraries. We read each one's tests as a list of cases:
 
 - [node-rdap](https://github.com/dcoffey-zengenti/node-rdap) 1.0.0 (MIT), `src/**/tests/*.test.ts` at commit 2480700. It is the oracle.
 - [whoiser](https://github.com/LayeredStudio/whoiser) 2.0.0-beta.10 (MIT), `src/whoiser.test.ts` and `src/utils.test.ts` at commit 68ea9a6.
 - [whois-json](https://github.com/mikemaccana/whois-json) 2.0.4 (MIT), `test/tests.js` at commit 82de25f.
 
-whoiser and whois-json are WHOIS clients: they open TCP port 43 and parse free text. Their tests query live WHOIS servers. Their cases are covered here with RDAP responses recorded from the same kinds of registries, and their text-parsing cases map to the normalization tests, because RDAP returns JSON.
+whoiser and whois-json are WHOIS clients, which open TCP port 43 and parse free text. Their tests query live WHOIS servers. Here, RDAP responses recorded from the same kinds of registries cover their cases. Because RDAP returns JSON, their text-parsing cases map to the normalization tests.
 
 Test files:
 
 - `domain.conformance.ts` and `number.conformance.ts` run in Node and browsers against a mocked `fetch`.
-- `lookup.oracle.test.ts` runs node-rdap and this package against the same mocked `fetch`. It compares the server each one queries, or how each one rejects, for a random domain under each of the 1,203 TLDs in the bootstrap file, 500 random IPv4 addresses, 500 random IPv6 addresses and 603 AS numbers, and compares `raw` with node-rdap's result for every recorded response. It then tests each deliberate difference.
+- `lookup.oracle.test.ts` runs node-rdap and this package against the same mocked `fetch`. It compares the server each one queries, or how each one rejects. The inputs are a random domain under each of the 1,203 TLDs in the bootstrap file, 500 random IPv4 addresses, 500 random IPv6 addresses, and 603 AS numbers. For every recorded response, it compares `raw` with node-rdap's result. It then tests each deliberate difference.
 - `lookup.bench.ts` compares lookups with node-rdap and with `fetch` plus `response.json()`.
-- `fixtures/` holds IANA's four bootstrap files and responses recorded on 2026-10-18 from Verisign (`google.com`, `xn--mnchen-3ya.com`), PIR (`wikipedia.org`), SIDN (`sidn.nl`), Nominet (`bbc.co.uk`), AFNIC (`google.fr`), MarkMonitor and Dynadot (the registrar referrals), ARIN (`8.8.8.8`, AS15169), RIPE (`193.0.6.139`, `2001:67c:2e8::1`, AS3333) and APNIC (`1.1.1.1`). They are public registry data, unchanged.
+- `fixtures/` holds IANA's four bootstrap files and responses recorded on 2026-10-18. The responses are public registry data, unchanged. The table below lists them.
+
+| Registry or registrar | Responses                                |
+| --------------------- | ---------------------------------------- |
+| Verisign              | `google.com`, `xn--mnchen-3ya.com`       |
+| PIR                   | `wikipedia.org`                          |
+| SIDN                  | `sidn.nl`                                |
+| Nominet               | `bbc.co.uk`                              |
+| AFNIC                 | `google.fr`                              |
+| MarkMonitor, Dynadot  | the registrar referrals                  |
+| ARIN                  | `8.8.8.8`, AS15169                       |
+| RIPE                  | `193.0.6.139`, `2001:67c:2e8::1`, AS3333 |
+| APNIC                 | `1.1.1.1`                                |
 
 ## node-rdap
 
@@ -136,4 +148,4 @@ Test files:
 | whoiser and whois-json return dates as the registry's text (`14-Feb-1999`, `2011-Mar-22`), and a date without a time zone depends on the parser.                                                                                    | `normalization > reads dates without a time zone as UTC, and skips unreadable dates`                  |
 | whoiser fails on `.de` names with an umlaut (issue #93).                                                                                                                                                                            | `names > sends Unicode names in A-labels ...`                                                         |
 
-The upstream issue trackers could not be read from this environment (GitHub's pages and API are blocked for repositories outside the project), so these come from the libraries' changelogs, their source, and their test comments.
+We couldn't read the upstream issue trackers, because GitHub's pages and API were blocked for repositories outside the project in the environment we wrote this in. These issues come from the libraries' changelogs, their source, and their test comments.

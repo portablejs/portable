@@ -1,8 +1,10 @@
 # Test parity
 
+These tables map each upstream test to our test for the same case. When a case doesn't apply, the row gives the reason.
+
 Upstream suites: [uint8array-extras 1.6.0 `test.js`](https://github.com/sindresorhus/uint8array-extras/blob/main/test.js), the tests for the functions this package replaces, and Node's [`test/sequential/test-crypto-timing-safe-equal.js`](https://github.com/nodejs/node/blob/main/test/sequential/test-crypto-timing-safe-equal.js) and [`test-crypto-timing-safe-equal-fast.js`](https://github.com/nodejs/node/blob/main/test/sequential/test-crypto-timing-safe-equal-fast.js). No fixtures are copied.
 
-`equal.conformance.ts` runs every comparison test against both `equal` and `timingSafeEqual`, and `hex.conformance.ts` runs every hex test against both the exported functions and the JavaScript fallback.
+`equal.conformance.ts` runs every comparison test against both `equal` and `timingSafeEqual`. `hex.conformance.ts` runs every hex test against both the exported functions and the JavaScript fallback.
 
 ## uint8array-extras
 
@@ -51,8 +53,8 @@ Upstream suites: [uint8array-extras 1.6.0 `test.js`](https://github.com/sindreso
 
 ## Oracle tests
 
-`bytes.oracle.test.ts` compares `toHex`, `fromHex` (valid input and input with one stray character), `concat` and `equal` with uint8array-extras, and `timingSafeEqual` with `node:crypto` on equal-length input, at sizes on both sides of the 64- and 128-byte thresholds and at unaligned offsets.
+`bytes.oracle.test.ts` compares our functions with uint8array-extras and `node:crypto` at sizes on both sides of the 64- and 128-byte thresholds and at unaligned offsets. It checks `toHex`, `fromHex`, `concat`, and `equal` against uint8array-extras, and `timingSafeEqual` against `node:crypto` on equal-length input. The `fromHex` cases use valid input and input with one stray character.
 
 ## Benchmarks
 
-uint8array-extras' `benchmark.mjs` times each function on 1 MB of random bytes. `bytes.bench.ts` times `toHex`, `fromHex`, `equal`, and `timingSafeEqual` at 32 bytes and 1 MiB and `concat` on 4 × 64 KiB and 100 × 32 bytes, against uint8array-extras, `node:crypto`, and the matching `Buffer` method, and fails if uint8array-extras or `node:crypto` is more than 25% faster.
+uint8array-extras' `benchmark.mjs` times each function on 1 MB of random bytes. `bytes.bench.ts` compares our functions with uint8array-extras, `node:crypto`, and the matching `Buffer` method. It times `toHex`, `fromHex`, `equal`, and `timingSafeEqual` at 32 bytes and 1 MiB, and `concat` on 4 × 64 KiB and 100 × 32 bytes. It fails if uint8array-extras or `node:crypto` is more than 25% faster.

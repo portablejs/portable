@@ -1,8 +1,10 @@
 # Test parity
 
-Upstream suites: [pako 3.0.2 `test/`](https://github.com/nodeca/pako/tree/master/test) and [fflate 0.8.3 `test/`](https://github.com/101arrowz/fflate/tree/master/test). Fixtures `blank.gif`, `lorem.txt`, `lorem_cat.jpeg`, `lorem_en_100k.txt`, `lorem_utf_100k.txt`, `utf8.zip`, `issue_78.bin`, `bad_wbits.deflate`, `bad_wbits.txt`, `gzip-joined.gz`, `gzip-joined-bgzip.gz`, and `raw-*.deflate-raw` (pako's `samples_deflated_raw/*.compressed`) are copied from pako (MIT, Vitaly Puzrin, and Andrei Tuputcyn).
+These tables map each upstream test to our test for the same case. When a case doesn't apply, the row gives the reason.
 
-`CompressionStream` has no compression level, window size, memory level, strategy, dictionary, flush mode, or gzip header fields, so the upstream tests of those options have no counterpart in our API. Where the option changes the compressed bytes, the oracle test decodes pako's output with every value instead.
+Upstream suites: [pako 3.0.2 `test/`](https://github.com/nodeca/pako/tree/master/test) and [fflate 0.8.3 `test/`](https://github.com/101arrowz/fflate/tree/master/test). We copied these fixtures from pako, under its MIT license (Vitaly Puzrin and Andrei Tuputcyn): `blank.gif`, `lorem.txt`, `lorem_cat.jpeg`, `lorem_en_100k.txt`, `lorem_utf_100k.txt`, `utf8.zip`, `issue_78.bin`, `bad_wbits.deflate`, `bad_wbits.txt`, `gzip-joined.gz`, `gzip-joined-bgzip.gz`, and `raw-*.deflate-raw`. The `raw-*.deflate-raw` files are pako's `samples_deflated_raw/*.compressed`.
+
+`CompressionStream` has no options for the compression level, window size, memory level, strategy, dictionary, flush mode, or gzip header fields. The upstream tests of those options have no counterpart in our API. Where the option changes the compressed bytes, the oracle test decodes pako's output with every value instead.
 
 ## pako `helpers.mjs`, `inflate_roundtrip.test.mjs`, and `binary_compare.test.mjs`
 
@@ -100,7 +102,7 @@ Upstream suites: [pako 3.0.2 `test/`](https://github.com/nodeca/pako/tree/master
 
 ## fflate
 
-fflate's tests download five files (a short string, Moby Dick, and three BMP images) and run each library in a worker.
+fflate's tests download five files and run each library in a worker. The files are a short string, Moby Dick, and three BMP images.
 
 | Upstream test                                                | Covered by                                                                 | Notes                                                                   |
 | ------------------------------------------------------------ | -------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
@@ -126,4 +128,4 @@ fflate's tests download five files (a short string, Moby Dick, and three BMP ima
 
 ## Oracle tests
 
-`compress.oracle.test.ts` decodes what pako and fflate compress at every level, strategy, window size, and memory level, and compares our output and checksums with node:zlib. `compress.fuzz.oracle.test.ts` compresses random data with node:zlib, mutates it, and checks that whenever `decode` returns bytes for gzip, deflate, or raw deflate, zlib returns the same bytes. zlib accepts more input than `decode`, because it ignores bytes after the end of the data.
+`compress.oracle.test.ts` decodes what pako and fflate compress at every level, strategy, window size, and memory level, and compares our output and checksums with node:zlib. `compress.fuzz.oracle.test.ts` compresses random data with node:zlib and mutates it. Whenever `decode` returns bytes for gzip, deflate, or raw deflate, the test checks that zlib returns the same bytes. zlib accepts more input than `decode`, because it ignores bytes after the end of the data.

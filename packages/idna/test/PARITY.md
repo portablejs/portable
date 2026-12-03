@@ -1,15 +1,17 @@
 # Test parity
 
+These tables map each upstream test to our test for the same case. When a case doesn't apply, the row gives the reason.
+
 Upstream suites:
 
-- [punycode.js 2.3.1 `tests/tests.js`](https://github.com/mathiasbynens/punycode.js/blob/main/tests/tests.js). The test cases in `punycode.conformance.ts` are copied from it (MIT, Mathias Bynens).
+- [punycode.js 2.3.1 `tests/tests.js`](https://github.com/mathiasbynens/punycode.js/blob/main/tests/tests.js). The test cases in `punycode.conformance.ts` are copied from it under its MIT license (Mathias Bynens).
 - [tr46 7.0.0 `test/`](https://github.com/jsdom/tr46/tree/main/test): `std3ASCIIRules.js`, `toascii.js`, `unicode.js`, and `url-host-parsing.js`.
 - Unicode's [`IdnaTestV2.txt`](https://www.unicode.org/Public/18.0.0/idna/IdnaTestV2.txt), version 18.0.0, dated 2026-02-04. It is copied unchanged into `fixtures/` under the [Unicode License](https://www.unicode.org/license.txt).
-- WPT's [`url/resources/toascii.json` and `IdnaTestV2.json`](https://github.com/web-platform-tests/wpt/tree/master/url/resources), which tr46 runs. They are copied unchanged into `fixtures/` (BSD 3-Clause, web-platform-tests contributors). `IdnaTestV2.json` is generated from an `IdnaTestV2.txt` before 18.0.0 and still passes.
+- WPT's [`url/resources/toascii.json` and `IdnaTestV2.json`](https://github.com/web-platform-tests/wpt/tree/master/url/resources), which tr46 runs. They are copied unchanged into `fixtures/` under their BSD 3-Clause license (web-platform-tests contributors). `IdnaTestV2.json` is generated from an `IdnaTestV2.txt` before 18.0.0 and still passes.
 
-`node:punycode` is the same code as punycode.js 2.1.0, so the punycode.js rows cover it.
+The punycode.js rows also cover `node:punycode`, which is the same code as punycode.js 2.1.0.
 
-Our `strict` option sets CheckHyphens, UseSTD3ASCIIRules, and VerifyDnsLength, as the URL Standard's `beStrict` does. tr46 has a separate flag for each, and its tests set them in combinations our API can't express. Those rows say which of our modes covers the case.
+Our `strict` option sets CheckHyphens, UseSTD3ASCIIRules, and VerifyDnsLength, as the URL Standard's `beStrict` does. tr46 has a separate flag for each. Its tests set them in combinations our API can't express, so those rows say which of our modes covers the case.
 
 ## Unicode IdnaTestV2.txt
 
@@ -20,7 +22,7 @@ Our `strict` option sets CheckHyphens, UseSTD3ASCIIRules, and VerifyDnsLength, a
 | toAsciiN and toAsciiNStatus                         | `IdnaTestV2.txt (Unicode 18.0.0) with @portable/idna > toAscii with strict: true`   | All 6396 lines.                                                                                                                                                                     |
 | toAsciiT and toAsciiTStatus                         | skipped                                                                             | Transitional processing is deprecated by UTS #46 and the URL Standard doesn't use it. See the README.                                                                               |
 
-The test for each column fails if a function accepts a case that the file marks invalid or returns a different result. A function may reject a valid case only if the runtime's URL host parser rejects the input or the expected result, as a parser with Unicode tables older than 18.0.0 does. The README lists those cases.
+The test for each column fails if a function accepts a case that the file marks invalid or returns a different result. It allows a function to reject a valid case only if the runtime's URL host parser rejects the input or the expected result. A parser with Unicode tables older than 18.0.0 does that. The README lists those cases.
 
 ## tr46
 
@@ -81,4 +83,4 @@ The test for each column fails if a function accepts a case that the file marks 
 
 ## Benchmarks
 
-Neither upstream library has benchmarks. `idna.bench.ts` converts 10 typical hostnames with `toUnicode` and 10 domains with `toAscii`, against tr46, punycode.js, `node:url`, and `new URL()`, and fails if tr46 is more than 25% faster. punycode.js is more than twice as fast, because it doesn't map or validate.
+Neither upstream library has benchmarks. `idna.bench.ts` converts 10 typical hostnames with `toUnicode` and 10 domains with `toAscii`. It compares the times with tr46, punycode.js, `node:url`, and `new URL()`, and fails if tr46 is more than 25% faster. punycode.js is more than twice as fast, because it doesn't map or validate.
