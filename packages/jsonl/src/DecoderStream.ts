@@ -24,14 +24,14 @@ export declare namespace DecoderStream {
 }
 
 /**
- * A `TransformStream` that decodes NDJSON (newline-delimited JSON, also called JSON Lines) into
- * values, one per line. Lines may end in LF or CRLF, and a lone CR doesn't end a line. Blank
- * and whitespace-only lines are skipped. Each line is parsed with `JSON.parse`, so a `null` line
- * is emitted as `null`. Invalid UTF-8 is replaced with U+FFFD, and a leading byte order mark is
- * removed.
+ * A `TransformStream` that decodes newline-delimited JSON into values, one per line. The format is
+ * also called NDJSON or JSON Lines. Lines may end in LF or CRLF, but a lone CR doesn't end a line.
+ * The stream skips blank and whitespace-only lines. It parses each line with `JSON.parse`, so a
+ * `null` line is emitted as `null`. It replaces invalid UTF-8 with U+FFFD and removes a leading
+ * byte order mark.
  *
- * The stream fails with `InvalidInputError` on a line that isn't valid JSON, unless
- * `invalid` is `'skip'`, and with `MaxLengthError` on a line longer than `maxLength`.
+ * The stream fails with `InvalidInputError` on a line that isn't valid JSON, unless `invalid` is
+ * `'skip'`. It fails with `MaxLengthError` on a line longer than `maxLength`.
  *
  * @example
  * ```ts

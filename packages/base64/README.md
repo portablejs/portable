@@ -1,6 +1,6 @@
 # @portable/base64
 
-Encodes and decodes base64 and base64url, with optional line wrapping for MIME and streams for large bodies. Runs in browsers, Cloudflare Workers, Node 24+, Bun, and Deno.
+Encodes and decodes base64 and base64url. It can wrap lines for MIME and stream large bodies. Runs in browsers, Cloudflare Workers, Node 24+, Bun, and Deno.
 
 Replaces [libbase64](https://www.npmjs.com/package/libbase64), [base64-js](https://www.npmjs.com/package/base64-js), [js-base64](https://www.npmjs.com/package/js-base64), and the base64 functions of [undio](https://www.npmjs.com/package/undio).
 
@@ -22,20 +22,10 @@ const response = await fetch('https://example.com/logo.png');
 const body = response.body!.pipeThrough(new Base64.EncoderStream({ lineLength: 76 }));
 ```
 
-`encode` and `decode` use `Uint8Array.prototype.toBase64` and `Uint8Array.fromBase64` where the runtime has them (current Chromium, Firefox, and Safari). Elsewhere, including Node 24, a JavaScript fallback gives the same results.
+The package uses the platform's base64 functions where the runtime has them, which current Chromium, Firefox, and Safari do. These are `Uint8Array.prototype.toBase64` and `Uint8Array.fromBase64`. Elsewhere, including in Node 24, a JavaScript fallback gives the same results.
 
 ## API
 
-<<<<<<< HEAD
-| Export | Does |
-| --- | --- |
-| `encode(input, options?)` | Encodes a `Uint8Array`, or a string as UTF-8, to a base64 string. |
-| `decode(input, options?)` | Decodes a base64 string, or its bytes, to a `Uint8Array`. |
-| `new EncoderStream(options?)` | `TransformStream<Uint8Array \| string, Uint8Array>` that emits base64 text as ASCII bytes. The output equals `encode` of the whole input, however it is chunked. |
-| `new DecoderStream(options?)` | `TransformStream<string \| Uint8Array, Uint8Array>`. The output equals `decode` of the whole input, however it is chunked. |
-| `InvalidInputError` | Thrown, or errors the stream, for a character outside the alphabet or misplaced padding. |
-| `TruncatedError` | Thrown, or errors the stream, when the input ends inside a group of four characters. |
-=======
 | Export                        | Does                                                                                                                                                                                      |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `encode(input, options?)`     | Encodes a `Uint8Array`, or a string as UTF-8, to a base64 string.                                                                                                                         |
@@ -44,21 +34,11 @@ const body = response.body!.pipeThrough(new Base64.EncoderStream({ lineLength: 7
 | `new DecoderStream(options?)` | `TransformStream<string \| Uint8Array, Uint8Array>`. Same output as `decode` of the whole input. Line breaks, padding, and groups of four characters can be split across chunks anywhere. |
 | `InvalidInputError`           | Thrown, or errors the stream, for a character outside the alphabet or misplaced padding.                                                                                                  |
 | `TruncatedError`              | Thrown, or errors the stream, when the input ends inside a group of four characters.                                                                                                      |
->>>>>>> origin/main
 
 ### Encode options
 
 `encode` and `EncoderStream` take the same options.
 
-<<<<<<< HEAD
-| Option | Default | Description |
-| --- | --- | --- |
-| `alphabet` | `'base64'` | `'base64'` uses `+` and `/`. `'base64url'` uses `-` and `_` (RFC 4648 §5). |
-| `omitPadding` | `false` | Leave out the trailing `=`. |
-| `lineLength` | `false` | Characters per line, or `false` for one line. MIME uses 76. The output never ends with a line ending. Throws a `RangeError` unless it is a positive integer or `false`. |
-| `newline` | `'\r\n'` | Inserted between lines when `lineLength` is set. |
-| `signal` | none | `EncoderStream` only. Aborting errors the stream with `signal.reason` and cancels the source piped into it. |
-=======
 | Option        | Default    | Description                                                                                                                                                                                                     |
 | ------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `alphabet`    | `'base64'` | `'base64'` uses `+` and `/`. `'base64url'` uses `-` and `_` (RFC 4648 §5).                                                                                                                                      |
@@ -66,7 +46,6 @@ const body = response.body!.pipeThrough(new Base64.EncoderStream({ lineLength: 7
 | `lineLength`  | `false`    | Characters per line, or `false` for one line. MIME uses 76. The output never ends with a line ending. `encode` and `EncoderStream` throw a `RangeError` for any value other than a positive integer or `false`. |
 | `newline`     | `'\r\n'`   | Inserted between lines when `lineLength` is set.                                                                                                                                                                |
 | `signal`      | none       | `EncoderStream` only. Aborting errors the stream with `signal.reason` and cancels the source piped into it.                                                                                                     |
->>>>>>> origin/main
 
 ### Decode options
 
@@ -84,13 +63,9 @@ const body = response.body!.pipeThrough(new Base64.EncoderStream({ lineLength: 7
 | `'strict'` | skipped    | `TruncatedError` | `InvalidInputError` | `InvalidInputError`      |
 | `'mime'`   | skipped    | accepted         | skipped             | decoded as a new segment |
 
-`'loose'` and `'strict'` match `Uint8Array.fromBase64` with `lastChunkHandling` set to the same name. `'strict'` also rejects non-zero bits before the padding (`'YR=='`). Both throw `TruncatedError` for one leftover character (`'YWJjZ'`) or a single `=` where two are needed (`'YQ='`).
+The loose and strict modes match `Uint8Array.fromBase64` with `lastChunkHandling` set to the same name. Strict mode also rejects non-zero bits before the padding, as in `'YR=='`. Both modes throw `TruncatedError` for one leftover character, as in `'YWJjZ'`. They also throw it for a single `=` where two are needed, as in `'YQ='`.
 
-<<<<<<< HEAD
-`'mime'` reads both alphabets, skips characters outside them (RFC 2045 §6.8), and decodes each `=`-terminated segment on its own, as libbase64 does. It never throws, so use it for mail bodies and other untrusted input. It drops a single leftover character at the end.
-=======
-`'mime'` follows RFC 2045 §6.8, which tells decoders to ignore characters outside the alphabet, and libbase64, which decodes each `=`-terminated segment on its own. It reads both alphabets and never throws, so use it for mail bodies and other input you don't control. A single character left over at the end is dropped.
->>>>>>> origin/main
+MIME mode ignores characters outside the alphabet, as RFC 2045 §6.8 tells decoders to do. Like libbase64, it decodes each `=`-terminated segment on its own. It reads both alphabets and never throws. Use it for mail bodies and other input you don't control. MIME mode drops a single character left over at the end.
 
 ## Types
 
@@ -101,20 +76,22 @@ const body = response.body!.pipeThrough(new Base64.EncoderStream({ lineLength: 7
 
 ## Why use this over base64-js, js-base64, libbase64, and undio
 
-This package covers base64, base64url, MIME line wrapping, and streams in one API, and uses the platform's `toBase64` and `fromBase64` where they exist.
+This package covers base64, base64url, MIME line wrapping, and streams in one API. It uses the platform's `toBase64` and `fromBase64` where they exist.
 
-- In Node, encoding 1 MB was about 8× faster than base64-js and 3× faster than js-base64. Decoding 1 MB was as fast as base64-js and about 11× faster than js-base64.
-- `EncoderStream` at 76 columns was about 1.3× slower than libbase64's `Encoder`, and `DecoderStream` was about 1.4× faster than its `Decoder`.
-- In Node, `Buffer` (and libbase64's `encode` and `decode`, which call it) is 11 to 21× faster than this package on 1 MB. If your code runs only in Node and you need that speed, keep using `Buffer`.
-- The default mode throws `InvalidInputError` on characters outside the alphabet. base64-js drops them and returns wrong bytes (base64-js #81), and throws a `RangeError` on `'===='` (base64-js #73).
-- undio's `uint8ArrayToBase64` throws `RangeError: Maximum call stack size exceeded` on Node for input over about 150 KB, so the benchmark leaves it out of the 1 MB encode row. `encode` has no size limit.
-- undio's `uint8ArrayToBase64` returns a data URL such as `data:;base64,AQID` unless you pass `dataURL: false`. `encode` returns only the base64 text.
-- `encode` throws a `TypeError` for an `Int8Array`, which base64-js encoded wrongly (base64-js #38).
+In Node, encoding 1 MB was about 8× faster than base64-js and 3× faster than js-base64. Decoding 1 MB was as fast as base64-js and about 11× faster than js-base64. `EncoderStream` at 76 columns was about 1.3× slower than libbase64's `Encoder`. `DecoderStream` was about 1.4× faster than libbase64's `Decoder`.
+
+`Buffer` is 11 to 21× faster than this package on 1 MB in Node, and so are libbase64's `encode` and `decode`, which call it. If your code runs only in Node and you need that speed, keep using `Buffer`.
+
+The package also fixes these upstream bugs:
+
+- The default mode throws `InvalidInputError` for a character outside the alphabet. base64-js drops it and returns wrong bytes, as base64-js #81 reports. base64-js also throws a `RangeError` for `'===='`, as #73 reports.
+- `encode` has no size limit. On Node, undio's `uint8ArrayToBase64` throws `RangeError: Maximum call stack size exceeded` for input over about 150 KB. The benchmark leaves it out of the 1 MB encode row for that reason.
+- `encode` throws a `TypeError` for an `Int8Array`. base64-js encoded one wrongly, as base64-js #38 reports.
 - Stream output doesn't depend on chunk boundaries. libbase64's did before 1.3.2.
 
 ### Performance
 
-Node 24 has no native base64 on `Uint8Array`, so these numbers are for the JavaScript fallback. libbase64's `encode` and `decode` call `Buffer`, which is C++.
+These numbers are for the JavaScript fallback, because Node 24 has no native base64 on `Uint8Array`. libbase64's `encode` and `decode` call `Buffer`, which is written in C++.
 
 <!-- bench:start -->
 <table>
@@ -177,10 +154,11 @@ Sizes cover the imports in the usage example, or the equivalent imports of each 
 Differences to check when you switch:
 
 - libbase64's `Encoder` wraps lines at 76 characters by default. `encode` and `EncoderStream` write one line unless you pass `lineLength: 76`.
-- libbase64 rounds a fractional line length down and replaces other invalid values with 76. Here those throw a `RangeError`.
-- libbase64 and js-base64 skip characters outside the alphabet and data after padding, and base64-js stops at the first `=`. The default `'loose'` mode throws `InvalidInputError` for these, and `'mime'` mode matches libbase64.
-- base64-js and js-base64 accept `+/` and `-_` mixed in one string. `decode` accepts only the selected `alphabet`, except in `'mime'` mode.
-- js-base64's `decode` returns a string. `decode` returns bytes, so pass them to `TextDecoder` to get text.
+- libbase64 rounds a fractional line length down and replaces other invalid values with 76. This package throws a `RangeError` for them.
+- libbase64 and js-base64 skip characters outside the alphabet and data after padding. base64-js stops at the first `=`. The default loose mode throws `InvalidInputError` for these. MIME mode matches libbase64.
+- base64-js and js-base64 accept `+/` and `-_` mixed in one string. `decode` accepts only the selected `alphabet`, except in MIME mode.
+- js-base64's `decode` returns a string. `decode` returns bytes, which you pass to `TextDecoder` to get text.
 - libbase64's `decode` returns a `Buffer` argument unchanged. `decode` reads a `Uint8Array` as base64 text.
+- undio's `uint8ArrayToBase64` returns a data URL such as `data:;base64,AQID` unless you pass `dataURL: false`. `encode` returns only the base64 text.
 - js-base64 encodes lone surrogates as they are. `encode` uses `TextEncoder`, which replaces a lone surrogate with U+FFFD.
-- `EncoderStream` has no equivalent of libbase64's `skipStartBytes`, `limitOutputBytes`, `startPadding`, or byte counters, and always encodes string chunks as UTF-8.
+- `EncoderStream` has no equivalent of libbase64's `skipStartBytes`, `limitOutputBytes`, `startPadding`, or byte counters. It always encodes string chunks as UTF-8.

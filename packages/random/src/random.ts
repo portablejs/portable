@@ -44,11 +44,11 @@ let textOffset = 0;
 let textNext = 0;
 
 /**
- * Returns a random integer from `min` to `max`, both included. `min` and `max` must be safe integers,
- * and the range can include up to 2^53 integers, such as `0` to `Number.MAX_SAFE_INTEGER`.
+ * Returns a random integer from `min` to `max`, both included. `min` and `max` must be safe
+ * integers. The range can include up to 2^53 integers, such as `0` to `Number.MAX_SAFE_INTEGER`.
  *
- * Every integer in the range is equally likely. When a random value is at or above the largest
- * multiple of the range size, `int` draws a new one instead of reducing it with a modulo.
+ * `int` picks each integer in the range with equal chance. When a random value is at or above the
+ * largest multiple of the range size, `int` draws a new one instead of reducing it with a modulo.
  *
  * @example
  * ```ts
@@ -90,12 +90,12 @@ export declare namespace string {
 
 /**
  * Returns a random string of `length` characters, each picked with equal chance from `alphabet`.
- * The default alphabet is the 64 URL-safe characters `A-Z`, `a-z`, `0-9`, `-`, and `_`, so 21
- * characters have 126 random bits, as in a nanoid.
+ * The default alphabet has the 64 URL-safe characters `A-Z`, `a-z`, `0-9`, `-`, and `_`. With it,
+ * 21 characters hold 126 random bits, as in a nanoid.
  *
- * `alphabet` is split into code points, so a single-code-point emoji counts as one character. An
- * emoji made of several code points, such as a flag or a skin-tone variant, is split into those
- * code points. A character listed twice is picked twice as often.
+ * Because `string` splits `alphabet` into code points, a single-code-point emoji counts as one
+ * character. If an emoji has several code points, such as a flag or a skin-tone variant, they
+ * count as separate characters. If you list a character twice, it is picked twice as often.
  *
  * @example
  * ```ts

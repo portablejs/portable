@@ -84,14 +84,13 @@ Function names use these verbs:
 
 Functions throw these errors:
 
-| Error | Thrown when |
-| --- | --- |
-| `InvalidInputError` | The data is malformed. Catch it when the input comes from outside your program. |
-| `TruncatedError` | The input ended early. |
-| `UnsupportedError` | The input is valid, but the package doesn't handle it. |
-| `MaxBytesError`, `MaxLengthError` | The input or output exceeded `maxBytes` or `maxLength`. The error stores the limit. |
-| `ResponseError` | The server returned a status or body the package can't use. The error keeps the `Response`. |
-| `TypeError`, `RangeError` | An argument or option is missing, has the wrong type, or has a value the function doesn't accept. Fix the call instead of catching these. |
+| Error                             | Thrown when                                                                                                                               |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `InvalidInputError`               | The data is malformed. Catch it when the input comes from outside your program.                                                           |
+| `TruncatedError`                  | The input ended early.                                                                                                                    |
+| `UnsupportedError`                | The input is valid, but the package doesn't handle it.                                                                                    |
+| `MaxBytesError`, `MaxLengthError` | The input or output exceeded `maxBytes` or `maxLength`. The error stores the limit.                                                       |
+| `ResponseError`                   | The server returned a status or body the package can't use. The error keeps the `Response`.                                               |
+| `TypeError`, `RangeError`         | An argument or option is missing, has the wrong type, or has a value the function doesn't accept. Fix the call instead of catching these. |
 
 Each error's `name` starts with the package namespace, such as `Lines.MaxLengthError`. `Errors.is` from [errors](/packages/errors) matches a kind across packages: `Errors.is(error, 'MaxBytes')` matches any package's `MaxBytesError`.
-

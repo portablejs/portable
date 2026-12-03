@@ -1,8 +1,8 @@
 # @portable/mime-stream
 
-Splits a raw MIME message into a stream of header blocks, bodies, and multipart delimiters, and writes it back out byte for byte. Use it to change a message as it streams through, e.g. to remove attachments or hash bodies, without parsing the whole message. Runs in browsers, Cloudflare Workers, Node 24+, Bun, and Deno.
+Splits a raw MIME message into a stream of header blocks, bodies, and delimiters. It writes the chunks back out byte for byte. Use it to change a message as it streams through without parsing all of it, such as to remove attachments or hash bodies. Runs in browsers, Cloudflare Workers, Node 24+, Bun, and Deno.
 
-Replaces [mailsplit](https://www.npmjs.com/package/mailsplit) (now [@zone-eu/mailsplit](https://www.npmjs.com/package/@zone-eu/mailsplit)). To parse a message into text, HTML, and attachments, use [postal-mime](https://www.npmjs.com/package/postal-mime).
+Replaces [mailsplit](https://www.npmjs.com/package/mailsplit), now published as [@zone-eu/mailsplit](https://www.npmjs.com/package/@zone-eu/mailsplit). To parse a message into text, HTML, and attachments, use [postal-mime](https://www.npmjs.com/package/postal-mime).
 
 ```sh
 npm install @portable/mime-stream
@@ -30,7 +30,7 @@ const output = message
 
 `message` is a `ReadableStream<Uint8Array>`, such as `request.body` or `file.stream()`.
 
-To read only the header block, e.g. to check a DKIM signature, use `splitHeaders`. The body passes through untouched:
+To read only the header block, such as to check a DKIM signature, use `splitHeaders`. It passes the body through untouched:
 
 ```ts
 const { headers, body } = await MimeStream.splitHeaders(message);
@@ -40,25 +40,14 @@ const { headers, body } = await MimeStream.splitHeaders(message);
 
 ## API
 
-<<<<<<< HEAD
-| Export | Description |
-| --- | --- |
-| `new DecoderStream(options?)` | `TransformStream<Uint8Array, Chunk>`. Splits a message into chunks without decoding bodies, which stay base64 or quoted-printable. Input with no empty line is all one root `headers` chunk. |
-| `new EncoderStream(options?)` | `TransformStream<Input, Uint8Array>`. Writes each chunk's `bytes`, or a `Uint8Array`, or a string as UTF-8. It checks nothing, so a new `headers` chunk must end with an empty line, and new body text must not contain an enclosing multipart's delimiter. |
-| `splitHeaders(stream, options?)` | Resolves to `{ headers, body }`: the root header block as a `Uint8Array` and the rest as a `ReadableStream<Uint8Array>`. Input with no empty line is all header block. |
-| `MaxHeaderBytesError` | Thrown when a header block is longer than `maxHeaderBytes`. Stores `maxHeaderBytes`. Extends `Errors.MaxBytesError`, so `maxBytes` holds the same limit. |
-| `MaxBoundaryLineBytesError` | Thrown when a boundary line is longer than `maxBoundaryLineBytes`. Stores `maxBoundaryLineBytes`. Extends `Errors.MaxBytesError`, so `maxBytes` holds the same limit. |
-| `MaxPartsError` | Thrown when a message has more than `maxParts` parts. Stores `maxParts`. |
-=======
-| Export                           | Description                                                                                                                                                                                                                                                                                                              |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `new DecoderStream(options?)`    | `TransformStream<Uint8Array, Chunk>`. Splits a message into chunks. Nothing is decoded: bodies are still base64 or quoted-printable. If the input has no empty line, all of it is the root's `headers` chunk.                                                                                                            |
-| `new EncoderStream(options?)`    | `TransformStream<Input, Uint8Array>`. Writes each chunk's `bytes`. It also takes a `Uint8Array`, or a string, which it writes as UTF-8. It writes the bytes as given and checks nothing, so a new `headers` chunk must end with an empty line, and new body text must not contain a delimiter of an enclosing multipart. |
-| `splitHeaders(stream, options?)` | Resolves to `{ headers, body }`: the root header block as a `Uint8Array` and the rest as a `ReadableStream<Uint8Array>`. If the input ends before an empty line, all of it is the header block.                                                                                                                          |
-| `MaxHeaderBytesError`            | Thrown when a header block is longer than `maxHeaderBytes`. Stores `maxHeaderBytes`, and extends `Errors.MaxBytesError`, so `maxBytes` holds the same limit.                                                                                                                                                             |
-| `MaxBoundaryLineBytesError`      | Thrown when a boundary line is longer than `maxBoundaryLineBytes`, or when a `boundary` parameter is so long that `--` and the boundary alone would be. Stores `maxBoundaryLineBytes`, and extends `Errors.MaxBytesError`, so `maxBytes` holds the same limit.                                                           |
-| `MaxPartsError`                  | Thrown when a message has more than `maxParts` parts. Stores `maxParts`.                                                                                                                                                                                                                                                 |
->>>>>>> origin/main
+| Export                           | Description                                                                                                                                                                                                                                                                |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `new DecoderStream(options?)`    | `TransformStream<Uint8Array, Chunk>`. Splits a message into chunks without decoding bodies, which stay base64 or quoted-printable. If the input has no empty line, all of it is one root `headers` chunk.                                                                  |
+| `new EncoderStream(options?)`    | `TransformStream<Input, Uint8Array>`. Writes each chunk's `bytes`, or a `Uint8Array`, or a string as UTF-8. It checks nothing. A new `headers` chunk must end with an empty line, and new body text must not contain the delimiter of an enclosing multipart.              |
+| `splitHeaders(stream, options?)` | Resolves to `{ headers, body }`: the root header block as a `Uint8Array` and the rest as a `ReadableStream<Uint8Array>`. If the input has no empty line, all of it is the header block.                                                                                    |
+| `MaxHeaderBytesError`            | Thrown when a header block is longer than `maxHeaderBytes`. Stores `maxHeaderBytes`. Extends `Errors.MaxBytesError`, so `maxBytes` holds the same limit.                                                                                                                   |
+| `MaxBoundaryLineBytesError`      | Thrown when a boundary line is longer than `maxBoundaryLineBytes`. Also thrown when a `boundary` parameter is so long that `--` and the boundary alone would exceed it. Stores `maxBoundaryLineBytes`. Extends `Errors.MaxBytesError`, so `maxBytes` holds the same limit. |
+| `MaxPartsError`                  | Thrown when a message has more than `maxParts` parts. Stores `maxParts`.                                                                                                                                                                                                   |
 
 A `Chunk` is `{ type, part, bytes }`. Joining every chunk's `bytes` in order gives back the input.
 
@@ -70,59 +59,37 @@ A `Chunk` is `{ type, part, bytes }`. Joining every chunk's `bytes` in order giv
 | `'delimiter'` | A boundary line, with the line break before it and its own line break. | The multipart.                                              |
 | `'epilogue'`  | Text after the close delimiter.                                        | The multipart.                                              |
 
-The stream can emit a `body`, `preamble`, or `epilogue` as several consecutive chunks, split where the input chunks were split. Only `headers` and `delimiter` are always one chunk. No chunk marks the end of a part: a `body`, `preamble`, or `epilogue` ends at the next `delimiter` chunk, or when the stream ends.
-
 A `body`, `preamble`, or `epilogue` can arrive as several chunks, split where the input was split. `headers` and `delimiter` are always one chunk each.
 
 No chunk marks the end of a part. A `body`, `preamble`, or `epilogue` ends at the next `delimiter` chunk or the end of the stream.
 
 A `Part` is a plain object, shared by every chunk of that part:
 
-<<<<<<< HEAD
-| Field | Description |
-| --- | --- |
-| `parent` | The multipart, or the `message/rfc822` part, that contains it. Missing on the root. |
-| `headers` | The header fields as `{ name, value }[]`, in order, unfolded, and read as UTF-8. See [@portable/mime-headers](https://portablejs.com/packages/mime-headers) to decode values. |
+| Field         | Description                                                                                                                                                                   |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `parent`      | The multipart, or the `message/rfc822` part, that contains it. Missing on the root.                                                                                           |
+| `headers`     | The header fields as `{ name, value }[]`, in order, unfolded, and read as UTF-8. See [@portable/mime-headers](https://portablejs.com/packages/mime-headers) to decode values. |
 | `contentType` | Lowercase media type without parameters, from the first `Content-Type` field. `text/plain` when missing or invalid, or `message/rfc822` inside `multipart/digest` (RFC 2046). |
-| `encoding` | Lowercase `Content-Transfer-Encoding` from the first such field, or `7bit` when missing. |
-| `boundary` | Set on a `multipart/*` part that has a boundary. Its children follow. |
-=======
-| Field         | Description                                                                                                                                                                                              |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `parent`      | The multipart, or the `message/rfc822` part, that contains it. Missing on the root.                                                                                                                      |
-| `headers`     | The header fields, `{ name, value }[]` in order and unfolded, read as UTF-8. See [@portable/mime-headers](https://portablejs.com/packages/mime-headers) to decode values.                                |
-| `contentType` | Lowercase media type without parameters. `text/plain` when missing or invalid, and `message/rfc822` inside `multipart/digest` (RFC 2046). Read from the first `Content-Type` field if there are several. |
-| `encoding`    | Lowercase `Content-Transfer-Encoding`, `7bit` when missing. Read from the first such field if there are several.                                                                                         |
-| `boundary`    | Set on a `multipart/*` part that has a boundary. Its children follow.                                                                                                                                    |
->>>>>>> origin/main
+| `encoding`    | Lowercase `Content-Transfer-Encoding` from the first such field, or `7bit` when missing.                                                                                      |
+| `boundary`    | Set on a `multipart/*` part that has a boundary. Its children follow.                                                                                                         |
 
-Parts are split as RFC 2046 says: a delimiter is `--` and the boundary on its own line, optionally followed by `--` (the close delimiter) and spaces or tabs. Lines may end in CRLF or LF.
+Parts are split as RFC 2046 says. A delimiter is `--` and the boundary on its own line. A close delimiter adds `--` after the boundary, and either kind can end with spaces or tabs. Lines may end in CRLF or LF.
 
-The line break before a delimiter belongs to the delimiter, so a body never ends with it.
+The line break before a delimiter belongs to the delimiter, not to the body before it.
 
-An outer multipart's delimiter also ends every multipart inside it. A close delimiter in the preamble is preamble text, and delimiter lines after the close delimiter are epilogue text.
+An outer multipart's delimiter also ends every multipart inside it. A close delimiter in the preamble is treated as preamble text. Delimiter lines after the close delimiter are treated as epilogue text.
 
 ## Options
 
-The size limits default to `Infinity`. For untrusted mail, set `maxHeaderBytes: 1024 * 1024`, `maxBoundaryLineBytes: 1000`, and `maxParts: 1000`, which are enough for real mail. Otherwise a message can make the decoder buffer any amount or report any number of parts.
+The size limits default to `Infinity`. Without limits, a message can make the decoder buffer any amount or report any number of parts. For untrusted mail, set `maxHeaderBytes: 1024 * 1024`, `maxBoundaryLineBytes: 1000`, and `maxParts: 1000`, which are enough for real mail.
 
-<<<<<<< HEAD
-| Option | Of | Default | Description |
-| --- | --- | --- | --- |
-| `embedded` | `DecoderStream` | `false` | Also split the message inside a `message/rfc822` or `message/global` part when its `Content-Transfer-Encoding` is `7bit`, `8bit`, `binary`, or missing. The inner root's `parent` is that part. |
-| `maxHeaderBytes` | `DecoderStream`, `splitHeaders` | `Infinity` | Longest header block of a part, counted with the empty line that ends it. |
-| `maxBoundaryLineBytes` | `DecoderStream` | `Infinity` | Longest boundary line, line break included. Only trailing whitespace can make a boundary line this long, and other lines are never buffered. |
-| `maxParts` | `DecoderStream` | `Infinity` | Most parts in a message, counting the root and each embedded message. |
-| `signal` | all | | Aborting errors the streams with `signal.reason` and cancels their source. `splitHeaders` rejects with it while reading the header block, and errors `body` with it after. |
-=======
-| Option                 | Of                              | Default    | Description                                                                                                                                                                                                                                                                               |
-| ---------------------- | ------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `embedded`             | `DecoderStream`                 | `false`    | Split the message inside a `message/rfc822` or `message/global` part into parts too, but only when its `Content-Transfer-Encoding` is `7bit`, `8bit`, `binary`, or missing. The `parent` of the inner message's root part is the `message/rfc822` or `message/global` part that holds it. |
-| `maxHeaderBytes`       | `DecoderStream`, `splitHeaders` | `Infinity` | Longest header block of a part, counted with the empty line that ends it.                                                                                                                                                                                                                 |
-| `maxBoundaryLineBytes` | `DecoderStream`                 | `Infinity` | Longest boundary line, line break included. Only whitespace after the boundary makes a line this long. Other lines are never held in memory.                                                                                                                                              |
-| `maxParts`             | `DecoderStream`                 | `Infinity` | The maximum number of parts in a message, counting the root and each embedded message.                                                                                                                                                                                                    |
-| `signal`               | all                             |            | When it aborts, the streams fail with `signal.reason` and cancel their source. `splitHeaders` rejects with it while it reads the header block, and fails `body` with it after.                                                                                                            |
->>>>>>> origin/main
+| Option                 | Of                              | Default    | Description                                                                                                                                                                                    |
+| ---------------------- | ------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `embedded`             | `DecoderStream`                 | `false`    | Also split the message inside a `message/rfc822` or `message/global` part, if its `Content-Transfer-Encoding` is `7bit`, `8bit`, `binary`, or missing. The inner root's `parent` is that part. |
+| `maxHeaderBytes`       | `DecoderStream`, `splitHeaders` | `Infinity` | Longest header block of a part, counted with the empty line that ends it.                                                                                                                      |
+| `maxBoundaryLineBytes` | `DecoderStream`                 | `Infinity` | Longest boundary line, line break included. Only trailing whitespace can make a boundary line this long. Other lines are never buffered.                                                       |
+| `maxParts`             | `DecoderStream`                 | `Infinity` | Most parts in a message, counting the root and each embedded message.                                                                                                                          |
+| `signal`               | all                             |            | Aborting errors the streams with `signal.reason` and cancels their source. `splitHeaders` rejects with it while reading the header block, and errors `body` with it after.                     |
 
 ## Types
 
@@ -134,14 +101,14 @@ The size limits default to `Infinity`. For untrusted mail, set `maxHeaderBytes: 
 
 ## Why use this over mailsplit
 
-mailsplit is a Node `Transform` stream that depends on libmime, libqp, and libbase64. `DecoderStream` is a `TransformStream` with no dependencies outside `@portable/*`, so it reads a `fetch` body or a Workers email in any runtime.
+mailsplit is a Node `Transform` stream that depends on libmime, libqp, and libbase64. `DecoderStream` is a `TransformStream` with no dependencies outside `@portable/*`. It reads a `fetch` body or a Workers email in any runtime.
 
 - Splitting and joining 1.5 MB of mail took 1.3 ms in Node 24, against 7.9 ms for mailsplit. `splitHeaders` took 0.06 ms on the same message.
-- A part with headers and no body before a delimiter (`--B\r\nX-Only: headers\r\n--B`) is kept. mailsplit 5.4.23 drops its bytes.
-- A delimiter followed by spaces or tabs is a delimiter (RFC 2046). mailsplit reads it as body text, so it sees different parts from mail clients.
-- Header values are decoded as UTF-8, and the `headers` chunk keeps the raw bytes. mailsplit returns Latin-1 strings, which garbles UTF-8 addresses (mailsplit #21).
-- A part with no `Content-Type` is `text/plain` (RFC 2045). mailsplit guesses a type from the file name.
-- Chunks are plain objects. To change a header, enqueue new bytes for the `headers` chunk, e.g. from `MimeHeaders.fold`.
+- `DecoderStream` keeps a part with headers and no body before a delimiter, such as `--B\r\nX-Only: headers\r\n--B`. mailsplit 5.4.23 drops its bytes.
+- RFC 2046 allows spaces or tabs after a delimiter. mailsplit reads such a delimiter as body text, and it sees different parts from mail clients.
+- Header values are decoded as UTF-8. The `headers` chunk keeps the raw bytes. mailsplit returns Latin-1 strings, which garble UTF-8 addresses, as mailsplit #21 reports.
+- If a part has no `Content-Type`, it is `text/plain`, as RFC 2045 says. mailsplit guesses a type from the file name.
+- Chunks are plain objects. To change a header, enqueue new bytes for the `headers` chunk, such as from `MimeHeaders.fold`.
 - Embedded messages are split only with `embedded: true`. mailsplit splits them unless `ignoreEmbedded` is set.
 - `maxHeaderBytes` counts bytes and has no default limit. mailsplit's `maxHeadSize` defaults to 1 MiB and counts each line as at least 64 bytes.
 - `maxParts` has no default limit. mailsplit's `maxChildNodes` defaults to 1000.
@@ -149,8 +116,8 @@ mailsplit is a Node `Transform` stream that depends on libmime, libqp, and libba
 - A part has no `charset`, `filename`, or `disposition` field. Read them from `Content-Type` or `Content-Disposition` with `MimeHeaders.parseValue`.
 - There is no `headers.mbox` or `headers.http`. An mbox `From ` line or HTTP status line stays at the start of the root `headers` chunk and is left out of `part.headers`.
 - `part.headers` leaves out a first line that starts with whitespace and any line without a valid field name. A bare CR doesn't end a line.
-- Every comment is dropped from `encoding`, even an unclosed one, so `base64 (x` gives `base64`. mailsplit keeps an unclosed comment.
-- An empty part between two delimiters is reported as a part. mailsplit skips it.
+- `encoding` drops every comment, even an unclosed one, so `base64 (x` gives `base64`. mailsplit keeps an unclosed comment.
+- `DecoderStream` reports an empty part between two delimiters as a part. mailsplit skips it.
 
 <!-- bench:start -->
 <table>

@@ -83,14 +83,16 @@ const unsigned = new Set([
 const arcDefaultHeaders = ['DKIM-Signature', 'Delivered-To', ...defaultHeaders];
 
 /**
- * Adds an ARC set to a message (RFC 8617 section 5.1) and resolves to its three fields, ending in
- * CRLF, to put above the message's other fields: ARC-Seal, ARC-Message-Signature, and
- * ARC-Authentication-Results. The new set's instance is one above the highest instance on the
- * message. The ARC-Message-Signature uses relaxed/relaxed canonicalization, and with `cv=fail`
- * the seal covers only the new set (section 5.1.2).
+ * Adds an ARC set to a message, as RFC 8617 section 5.1 describes. It resolves to the set's three
+ * fields: ARC-Seal, ARC-Message-Signature, and ARC-Authentication-Results. Put the result, which
+ * ends in CRLF, above the message's other fields. The new set's instance is one above the highest
+ * instance on the message.
+ *
+ * The ARC-Message-Signature uses relaxed/relaxed canonicalization. With `cv=fail`, the seal covers
+ * only the new set, as section 5.1.2 describes.
  *
  * Throws a `TypeError` or `RangeError` for invalid options, such as an `authResults` with a line
- * break that isn't folding, and `Arc.InvalidInputError` for a message that must not be sealed.
+ * break that isn't folding. Throws `Arc.InvalidInputError` for a message that must not be sealed.
  *
  * @example
  * ```ts

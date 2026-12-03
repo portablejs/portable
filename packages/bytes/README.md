@@ -1,6 +1,6 @@
 # @portable/bytes
 
-Converts `Uint8Array`s to and from hex, concatenates them, and compares them, with a constant-time comparison for secrets. Runs in browsers, Cloudflare Workers, Node 24+, Bun, and Deno.
+Converts bytes to and from hex, joins them, and compares them. It includes a constant-time comparison for secrets. Runs in browsers, Cloudflare Workers, Node 24+, Bun, and Deno.
 
 Replaces the hex, concat, and equality functions of [uint8array-extras](https://www.npmjs.com/package/uint8array-extras), and `crypto.timingSafeEqual` from `node:crypto`.
 
@@ -24,21 +24,7 @@ if (!Bytes.timingSafeEqual(expected, Bytes.fromHex(signature))) {
 }
 ```
 
-<<<<<<< HEAD
-`toHex` and `fromHex` use `Uint8Array.prototype.toHex` and `Uint8Array.fromHex` where the runtime has them (current Chromium, Firefox, and Safari). Elsewhere, including Node 24, a JavaScript fallback gives the same results.
-
-## API
-
-| Export | Does |
-| --- | --- |
-| `toHex(bytes)` | Encodes a `Uint8Array` as lowercase hex. |
-| `fromHex(text)` | Decodes hex, as a string or its ASCII bytes, to a `Uint8Array`. Upper and lower case are accepted. |
-| `concat(chunks)` | Joins a `readonly Uint8Array[]` into a new `Uint8Array`. The result never shares memory with a chunk. |
-| `equal(a, b)` | Whether `a` and `b` hold the same bytes. Returns at the first difference. |
-| `timingSafeEqual(a, b)` | Whether `a` and `b` hold the same bytes, in time that depends only on the length. Returns `false` for different lengths. |
-| `InvalidInputError` | Thrown by `fromHex` for odd-length input or a character that isn't a hex digit. Extends `Errors.InvalidInputError` from [@portable/errors](https://portablejs.com/packages/errors). |
-=======
-`toHex` and `fromHex` call `Uint8Array.prototype.toHex` and `Uint8Array.fromHex` where the runtime has them (current Chromium, Firefox, and Safari). Elsewhere, Node 24 included, a JavaScript fallback gives the same output. Both paths throw `Bytes.InvalidInputError` with the position of the first bad character. The browser tests check the two against each other.
+`toHex` and `fromHex` call the native hex methods on `Uint8Array` in current Chromium, Firefox, and Safari. Other runtimes, including Node 24, use a JavaScript fallback that gives the same output. Both paths throw `Bytes.InvalidInputError` with the position of the first bad character. The browser tests compare the two paths.
 
 ## API
 
@@ -50,37 +36,32 @@ if (!Bytes.timingSafeEqual(expected, Bytes.fromHex(signature))) {
 | `equal(a, b)`           | Whether `a` and `b` hold the same bytes. Returns at the first difference.                                                                                                           |
 | `timingSafeEqual(a, b)` | Whether `a` and `b` hold the same bytes, in time that depends only on the length. Returns `false` for different lengths.                                                            |
 | `InvalidInputError`     | Thrown by `fromHex` for odd-length input or a character that isn't a hex digit. Extends `Errors.InvalidInputError` from [@portable/errors](https://portablejs.com/packages/errors). |
->>>>>>> origin/main
 
 `fromHex` throws for whitespace, a `0x` prefix, or any other non-hex character, as `Uint8Array.fromHex` does. The message gives the position of the first bad character.
 
-Use `timingSafeEqual` to compare a secret, such as an HMAC signature, with a value from a request. `equal` returns at the first difference, so its timing can reveal how many leading bytes match.
+Use `timingSafeEqual` to compare a secret, such as an HMAC signature, with a value from a request. Because `equal` returns at the first difference, its timing can reveal how many leading bytes match.
 
 `timingSafeEqual` doesn't hide the length, because it returns `false` at once for different lengths. For a signature or hash, the algorithm fixes the length.
 
-`concat` and `fromHex` return `Uint8Array<ArrayBuffer>`, which TypeScript 5.9 and later accept as a `BlobPart` or a `BufferSource` for `crypto.subtle`.
+TypeScript 5.9 and later accept the `Uint8Array<ArrayBuffer>` from `concat` and `fromHex` as a `BlobPart` or a `BufferSource` for `crypto.subtle`.
 
 ### Byte input
 
-Every `@portable/*` function that takes bytes accepts a `Uint8Array`, including a Node `Buffer`, and throws a `TypeError` for an `ArrayBuffer`, a `DataView`, or another typed array. Convert those yourself, so your code shows which bytes the function reads:
+Portable packages take bytes only as a `Uint8Array`, which includes a Node `Buffer`. They throw a `TypeError` for an `ArrayBuffer`, a `DataView`, or another typed array. Convert those yourself, so your code shows which bytes the function reads:
 
 ```ts
 new Uint8Array(arrayBuffer);
 new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
 ```
 
-<<<<<<< HEAD
-A `Uint8Array` over a `SharedArrayBuffer` is accepted. Don't write to it from another thread until the function returns, its promise settles, or the stream has read the chunk, or the function may read a mix of old and new bytes.
-=======
-A `Uint8Array` over a `SharedArrayBuffer` is accepted. Don't write to it from another thread until the function returns, its promise settles, or the stream has read the chunk. Otherwise the function may read some bytes before the write and some after.
->>>>>>> origin/main
+You can pass a `Uint8Array` over a `SharedArrayBuffer`. Don't write to it from another thread until the function returns, its promise settles, or the stream has read the chunk. Otherwise the function may read some bytes before the write and some after.
 
 ## Why use this over uint8array-extras and node:crypto
 
-- `node:crypto` exists only in Node, Deno, and Bun. This package also runs in browsers and Workers.
+- `node:crypto` runs only in Node, Bun, and Deno, not in browsers or Workers.
 - `timingSafeEqual` returns `false` for different lengths. Node's throws a `RangeError`.
-- `fromHex` throws `Bytes.InvalidInputError` with the position of the bad character. uint8array-extras throws a plain `Error` with the position of the pair (`'0G'` gives position 0).
-- Inputs are `Uint8Array` only. uint8array-extras also takes an `ArrayBuffer`, so passing `view.buffer` by mistake reads the whole buffer.
+- `fromHex` throws `Bytes.InvalidInputError` with the position of the bad character. uint8array-extras throws a plain `Error` with the position of the hex pair, which is 0 for `'0G'`.
+- Inputs are `Uint8Array` only. uint8array-extras also takes an `ArrayBuffer`, and it reads the whole buffer if you pass `view.buffer` by mistake.
 
 Node's `Buffer` methods are C++ and faster on large input. The benchmarks measure the JavaScript fallback, which runtimes with native `toHex` and `fromHex` don't use.
 
@@ -142,5 +123,5 @@ Sizes cover the imports in the usage example, or the equivalent imports of each 
 
 Differences to check when you switch from uint8array-extras:
 
-- `concatUint8Arrays` takes an optional `totalLength`. `concat` doesn't, and its result is always as long as the chunks together.
-- uint8array-extras' string, base64, compare, `indexOf`, and `getUintBE` functions have no equivalent here. Use [@portable/base64](https://portablejs.com/packages/base64) for base64.
+- `concat` has no `totalLength` option. Its result is always as long as the chunks together.
+- uint8array-extras' string, base64, compare, `indexOf`, and `getUintBE` functions aren't included. Use [@portable/base64](https://portablejs.com/packages/base64) for base64.

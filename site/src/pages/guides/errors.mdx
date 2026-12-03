@@ -4,7 +4,7 @@ description: Check the kind of an error from any package with Errors.is.
 
 # Errors
 
-Every package that throws its own errors subclasses one of the classes in [errors](/packages/errors), so a single check works on errors from any package:
+One check works on errors from any Portable package. If a package throws its own errors, they subclass one of the classes in [errors](/packages/errors):
 
 | Class | Thrown when |
 | --- | --- |
@@ -14,13 +14,13 @@ Every package that throws its own errors subclasses one of the classes in [error
 | `MaxBytesError`, `MaxLengthError` | The input or output exceeded the `maxBytes` or `maxLength` option. |
 | `ResponseError` | A server answered with a status or body that the package can't use. |
 
-For a missing argument or one with the wrong type, a function throws the built-in `TypeError`. For a value it doesn't accept, it throws `RangeError`. Those errors mean the calling code has a bug, so don't catch them.
+Functions throw the built-in `TypeError` for a missing argument or one with the wrong type. For a value it doesn't accept, it throws `RangeError`. Don't catch those errors, because they mean the calling code has a bug.
 
 ## Check the kind with `Errors.is`
 
-`Errors.is(error, kind)` checks an error's kind and narrows its type, so you can read its fields. The kind is the class name without `Error`: `'InvalidInput'`, `'Truncated'`, `'Unsupported'`, `'MaxBytes'`, `'MaxLength'`, or `'Response'`.
+`Errors.is(error, kind)` checks an error's kind. It also narrows the error's type, so that you can read its fields. The kind is the class name without `Error`: `'InvalidInput'`, `'Truncated'`, `'Unsupported'`, `'MaxBytes'`, `'MaxLength'`, or `'Response'`.
 
-This Worker decompresses an upload. `Streams.limitBytes` and `Compress.decode` each throw their own `MaxBytesError`, and one check handles both:
+This Worker decompresses an upload. Both `Streams.limitBytes` and `Compress.decode` throw their own `MaxBytesError`. One check handles both of them:
 
 ```ts
 import * as Compress from '@portable/compress';
@@ -55,11 +55,11 @@ export default {
 };
 ```
 
-To match one package's error and nothing else, use `instanceof` with that package's class, such as `error instanceof Compress.MaxBytesError`. Each error's `name` starts with its package's namespace, such as `'Compress.MaxBytesError'`, so a log shows which package threw the error.
+To match one package's error and nothing else, use `instanceof` with that package's class, such as `error instanceof Compress.MaxBytesError`. The `name` of an error starts with its package's namespace, such as `'Compress.MaxBytesError'`. Your logs then show which package threw it.
 
 ## Read the server's response
 
-A `ResponseError` stores the whole `Response` in `response`, so you can read the response headers. `status` is the HTTP status:
+`ResponseError` stores the whole `Response` in `response`, so that you can read the response headers. `status` is the HTTP status:
 
 ```ts
 import * as Errors from '@portable/errors';
@@ -81,7 +81,7 @@ try {
 
 ## Find the original error
 
-When a package catches a platform error and throws its own instead, it passes the original as `cause`. For example, `Compress.decode` throws an `InvalidInputError` when `DecompressionStream` rejects malformed data, and `cause` holds the stream's error, which is a `TypeError` in Node:
+When a package catches a platform error and throws its own instead, it passes the original as `cause`. For example, `Compress.decode` throws an `InvalidInputError` when `DecompressionStream` rejects malformed data. Its `cause` holds the stream's error, which is a `TypeError` in Node:
 
 ```ts
 import * as Compress from '@portable/compress';
@@ -98,9 +98,9 @@ try {
 
 ## Match errors across two copies of a package
 
-Your app can end up with two copies of a package, for example when it needs version 2 and one of its dependencies needs version 1. With most libraries, `instanceof` then fails for an error that the other copy threw, because each copy defines its own class. `@portable/*` packages depend on each other at exact versions, so two copies are more common with them than with most libraries.
+Your app can end up with two copies of a package, for example when it needs version 2 and one of its dependencies needs version 1. With most libraries, `instanceof` then fails for an error that the other copy threw, because each copy defines its own class. Two copies are more common with `@portable/*` packages than with most libraries, because they depend on each other at exact versions.
 
-Each error stores its kind, and the kinds of its parent classes, under `Symbol.for('portable.error')`, which is the same symbol in every copy. `Errors.is` reads that property, and the classes define `Symbol.hasInstance` to read it too, so `Errors.is` and `instanceof` both work whichever copy threw the error.
+Every copy uses the same symbol, `Symbol.for('portable.error')`. Portable errors store their kind and the kinds of their parent classes under that symbol. `Errors.is` reads this property. Because the classes also define `Symbol.hasInstance` to read it, `instanceof` works like `Errors.is`, whichever copy threw the error.
 
 ## Throw your own errors
 

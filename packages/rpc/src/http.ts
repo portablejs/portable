@@ -18,14 +18,6 @@ const textEncoder = new TextEncoder();
 const newline = new Uint8Array([10]);
 
 /**
-<<<<<<< HEAD
- * Answers calls to `methods` over HTTP. The returned function answers a POST of a JSON-RPC request or batch. The
- * response is JSON, or, when a method returns a stream, newline-delimited messages that contain the
- * stream's values as they are produced. Methods wrapped with `withContext` get the `Request`, and
- * their `signal` aborts when the client disconnects. It reads the whole body with no size limit, so
- * limit the body size in front of it. It answers malformed JSON with a 200 response and a `-32700`
- * error.
-=======
  * A codec for HTTP. Its `decode` receives a whole response body as bytes, one line of a
  * newline-delimited stream as text, or the bytes of one enveloped message.
  */
@@ -61,7 +53,6 @@ export declare namespace handler {
  * `withContext` get the `Request`, and their `signal` aborts when the client disconnects. It reads
  * the whole body with no size limit, so limit the body size in front of it. It answers a body that
  * the codec can't decode with a 200 response and a `-32700` error.
->>>>>>> origin/main
  *
  * @example
  * ```ts

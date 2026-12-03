@@ -20,7 +20,7 @@ export declare namespace connect {
     /**
      * How long to wait, in ms, for the response headers and then for each chunk of the body. If
      * no data arrives in that time, `connect` aborts the request and handles the attempt as a
-     * failed connection with a `TimeoutError` `DOMException`, so by default it reconnects.
+     * failed connection with a `TimeoutError` `DOMException`. By default, it then reconnects.
      * Keep-alive comment lines from the server also restart the wait. `connect` throws a
      * `RangeError` if the value isn't positive. @default Infinity
      */
@@ -28,11 +28,10 @@ export declare namespace connect {
     /** Longest line, and longest `data` of one event, in UTF-16 code units. @default Infinity */
     maxLength?: number | undefined;
     /**
-     * Called after a connection ends while `attempts` isn't used up, with the error and
-     * `{ attempt }`, where `attempt` is the number of reconnects since the last accepted response.
-     * `error` is `undefined` when the response ended normally. Return `false` to stop
-     * reconnecting. The stream then closes if `error` is `undefined`, and errors with `error`
-     * otherwise.
+     * Called with the error and `{ attempt }` after a connection ends, if `attempts` isn't used
+     * up. `attempt` is the number of reconnects since the last accepted response. `error` is
+     * `undefined` when the response ended normally. Return `false` to stop reconnecting. The
+     * stream then closes if `error` is `undefined`, and otherwise errors with `error`.
      * @default (error) => !(error instanceof Sse.ResponseError || error instanceof Sse.MaxLengthError)
      */
     reconnectIf?:
@@ -44,15 +43,15 @@ export declare namespace connect {
 }
 
 /**
- * Opens an event stream with `fetch` and returns its events, reconnecting with `Last-Event-ID`
- * when the response ends or fails, as `EventSource` does. Unlike `EventSource`, the request can
+ * Opens an event stream with `fetch` and returns its events. Like `EventSource`, it reconnects
+ * with `Last-Event-ID` when the response ends or fails. Unlike `EventSource`, the request can
  * have any method, headers, and body, and the events are a `ReadableStream` that can be piped and
  * cancelled. Cancelling it aborts the request in flight.
  *
- * Each attempt sends a clone of `request`, so a request body is sent again on every reconnect,
- * and a `fetch` wrapper can change the headers of each attempt.
- * A 204 response closes the stream. Any status other than 200, or a content type other than
- * `text/event-stream`, fails it with `ResponseError`.
+ * `connect` sends a clone of `request` on every attempt. The body is sent again on each
+ * reconnect, and you can change the headers of each attempt with a `fetch` wrapper. The stream
+ * closes on a 204 response. It fails with `ResponseError` on any status other than 200, or on a
+ * content type other than `text/event-stream`.
  *
  * @example
  * ```ts

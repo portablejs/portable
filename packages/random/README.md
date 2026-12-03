@@ -1,6 +1,6 @@
 # @portable/random
 
-Draws unbiased random integers, floats, strings, shuffles, and bytes from `crypto.getRandomValues`, with a seeded generator for tests. Runs in browsers, Cloudflare Workers, Node 24+, Bun, and Deno.
+Gives you unbiased random integers, floats, strings, shuffles, and bytes. They come from `crypto.getRandomValues`, and a seeded generator gives repeatable values for tests. Runs in browsers, Cloudflare Workers, Node 24+, Bun, and Deno.
 
 Replaces [random-int](https://www.npmjs.com/package/random-int), [crypto-random-string](https://www.npmjs.com/package/crypto-random-string), [nanoid](https://www.npmjs.com/package/nanoid)'s `customAlphabet`, [seedrandom](https://www.npmjs.com/package/seedrandom), and [lodash](https://www.npmjs.com/package/lodash)'s `random`, `sample`, and `shuffle`.
 
@@ -25,17 +25,6 @@ random.int(1, 6); // the same number on every run, in every runtime
 
 ## API
 
-<<<<<<< HEAD
-| Function | Returns |
-| --- | --- |
-| `int(min, max)` | An integer from `min` to `max`, both included. Both must be safe integers with `min <= max`, and the range can include up to 2^53 integers, such as `0` to `Number.MAX_SAFE_INTEGER`. |
-| `float()` | A number from 0 up to but not including 1, made from 53 random bits. |
-| `string(length, { alphabet })` | `length` characters, each picked from `alphabet` with equal chance. The default alphabet is the 64 characters `A-Z`, `a-z`, `0-9`, `-`, and `_`, so 21 characters have 126 random bits, like a nanoid. `alphabet` is split into code points, so a single-code-point emoji counts as one character. An emoji made of several code points, such as a flag or a skin-tone variant, is split into those code points. A character listed twice is picked twice as often. |
-| `shuffle(array)` | A shuffled copy of `array`. Every order is equally likely. |
-| `pick(array)` | A random element of `array`. |
-| `bytes(length)` | A new `Uint8Array` of random bytes, with no 65,536-byte limit. |
-| `seeded(seed)` | A `Random.Seeded` object with all of the functions above, drawing from a deterministic generator. `seed` is a safe integer. |
-=======
 | Function                       | Returns                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `int(min, max)`                | An integer from `min` to `max`, both included. Both must be safe integers with `min <= max`, and the range can include up to 2^53 integers, such as `0` to `Number.MAX_SAFE_INTEGER`.                                                                                                                                                                                                                                                                               |
@@ -45,33 +34,24 @@ random.int(1, 6); // the same number on every run, in every runtime
 | `pick(array)`                  | A random element of `array`.                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `bytes(length)`                | A new `Uint8Array` of random bytes, with no 65,536-byte limit.                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `seeded(seed)`                 | A `Random.Seeded` object with all of the functions above, drawing from a deterministic generator. `seed` is a safe integer.                                                                                                                                                                                                                                                                                                                                         |
->>>>>>> origin/main
 
-Invalid arguments throw a `RangeError`: a fractional or unsafe bound; `min > max`; a negative or fractional length; an empty alphabet; an empty array for `pick`; or a fractional seed. Nothing is coerced or swapped.
+The functions throw a `RangeError` for invalid arguments: a fractional or unsafe bound; `min > max`; a negative or fractional length; an empty alphabet; an empty array for `pick`; or a fractional seed. They don't coerce or swap arguments.
 
 ### Unbiased results
 
-`int`, `string`, `shuffle`, and `pick` use rejection sampling, so every result is equally likely. `Math.floor(Math.random() * n)` and `bytes[i] % n` favor some results when `n` isn't a power of two.
+`int`, `string`, `shuffle`, and `pick` use rejection sampling, which makes every result equally likely. If `n` isn't a power of two, `Math.floor(Math.random() * n)` and `bytes[i] % n` favor some results.
 
-<<<<<<< HEAD
-The package draws from `crypto.getRandomValues` 16 KiB at a time and keeps the unused values in memory until it returns them, as nanoid does. Each value is returned only once.
-=======
-`crypto.getRandomValues` is a system call, so the package draws 16 KiB at a time into a private pool and takes values from it. For an alphabet of at most 256 ASCII characters, `string` also keeps up to 32,768 generated characters for the last alphabet it used, as nanoid does. Each pooled value is returned only once. Until then it stays in memory, as in nanoid.
->>>>>>> origin/main
+Because `crypto.getRandomValues` is a system call, the package draws 16 KiB at a time into a private pool and takes values from it, as nanoid does. For an alphabet of at most 256 ASCII characters, `string` also keeps up to 32,768 characters it generated for the last alphabet it used. The package returns each pooled value only once and keeps it in memory until then.
 
 ### Seeded generator
 
-`Random.seeded(seed)` is for tests and reproducible simulations, not secrets: a few outputs are enough to predict the rest.
+Use `Random.seeded(seed)` for tests and reproducible simulations, not for secrets. A few outputs are enough to predict the rest.
 
-<<<<<<< HEAD
-All methods of one `seeded` object share one generator. The same seed replays the same values only for the same sequence of calls, so use a separate `seeded` object for each independent sequence.
-=======
-All methods of one `seeded(seed)` object share one generator, and each call advances it. The same seed replays the same values only for the same sequence of calls, so adding or reordering a call changes every later result. Use a separate `seeded` object for each independent sequence.
+Each call to a `seeded` object advances the one generator that its methods share. The same seed replays the same values only for the same sequence of calls. If you add or reorder a call, every later result changes. Use a separate `seeded` object for each independent sequence.
 
-The generator is xoshiro128** 1.1, seeded with two SplitMix64 outputs as its authors recommend. Its 32-bit outputs, which `seeded(seed).bytes(n)` returns least significant byte first, match Rust's `Xoshiro128StarStar::seed_from_u64(seed)` from `rand_xoshiro`, and a negative seed is read as its 64-bit two's complement. The generator uses 32-bit integer arithmetic only, so a seed gives the same values in every runtime. The values for a seed change only in a major version.
->>>>>>> origin/main
+The generator is xoshiro128** 1.1, seeded with two SplitMix64 outputs as its authors recommend. Its 32-bit outputs match Rust's `Xoshiro128StarStar::seed_from_u64(seed)` from `rand_xoshiro`. `seeded(seed).bytes(n)` returns them least significant byte first. A negative seed is read as its 64-bit two's complement.
 
-A seed gives the same values in every runtime, and they change only in a major version. The generator is xoshiro128** 1.1, and its outputs match Rust's `Xoshiro128StarStar::seed_from_u64(seed)` from `rand_xoshiro`.
+A seed gives the same values in every runtime, because the generator uses only 32-bit integer arithmetic. The values for a seed change only in a major version.
 
 `seeded(seed).shuffle` can reach at most 2^128 orders, fewer than the 35! orders of a 35-element array. `Random.shuffle` doesn't have that limit.
 
@@ -83,19 +63,19 @@ A seed gives the same values in every runtime, and they change only in a major v
 
 ## Why use this over random-int, crypto-random-string, nanoid, seedrandom, and lodash
 
-random-int and lodash use `Math.random`, which isn't cryptographically secure. crypto-random-string and nanoid only make strings, and seedrandom only makes floats. This package has one set of functions with a cryptographic source and a seeded copy for tests.
+random-int and lodash use `Math.random`, which isn't cryptographically secure. crypto-random-string and nanoid make only strings. seedrandom makes only floats. This package has one set of functions with a cryptographic source and a seeded copy for tests.
 
 - `int` throws on fractional bounds. `randomInteger(1.5, 3.5)` can return 1 or 4.
-- `int` throws when `min > max` or a bound isn't a safe integer. random-int and lodash swap reversed bounds, and `_.random(2 ** 60, 2 ** 62)` returns unsafe integers.
-- `pick([])` throws. `_.sample([])` returns `undefined`, so its return type includes `undefined`.
+- `int` throws when `min > max` or a bound isn't a safe integer. random-int and lodash swap reversed bounds. `_.random(2 ** 60, 2 ** 62)` returns unsafe integers.
+- `pick([])` throws. `_.sample([])` returns `undefined`, which its return type includes.
 - `string` picks whole code points. nanoid's `customAlphabet('😀🎉')` returns lone surrogates.
 - `string` accepts an alphabet of any size. crypto-random-string rejects more than 65,536 characters.
-- `string` throws for a negative or fractional length. nanoid truncates `2.1` to 2, and a string size once made it run out of memory ([nanoid#381](https://github.com/ai/nanoid/issues/381)).
-- `seeded` takes integer seeds, and different seeds give different sequences. seedrandom gives `'sf'` and `'sfsf'` the same sequence.
-- random-int's `randomInteger(max)` returns an integer from 0 to `max`. `int` has no one-argument form, so write `int(0, max)`.
-- `_.random(min, max, true)` returns a float in a range. `float` takes no bounds, so write `min + Random.float() * (max - min)`.
-- crypto-random-string's `type` option has no equivalent. Pass its characters as `alphabet`: `'distinguishable'`, for example, is `'CDEHKMPRTUWXY012458'`.
-- `seeded` uses xoshiro128**, so its sequences differ from seedrandom's. Convert a string seed to an integer first, e.g. by hashing it.
+- `string` throws for a negative or fractional length. nanoid truncates `2.1` to 2. A string size once made nanoid run out of memory, as [nanoid#381](https://github.com/ai/nanoid/issues/381) reports.
+- `seeded` takes integer seeds. Different seeds give different sequences. seedrandom gives `'sf'` and `'sfsf'` the same sequence.
+- random-int's `randomInteger(max)` returns an integer from 0 to `max`. `int` has no one-argument form. Write `int(0, max)`.
+- `_.random(min, max, true)` returns a float in a range. `float` takes no bounds. Write `min + Random.float() * (max - min)`.
+- crypto-random-string's `type` option has no equivalent. Pass its characters as `alphabet`. For example, `'distinguishable'` is `'CDEHKMPRTUWXY012458'`.
+- `seeded` uses xoshiro128**, which gives different sequences from seedrandom's. Convert a string seed to an integer first, such as by hashing it.
 - `seeded` has no state export like seedrandom's `{ state: true }`. Call `seeded` with the same seed to replay a sequence.
 
 Each benchmark makes 1,000 calls per sample.

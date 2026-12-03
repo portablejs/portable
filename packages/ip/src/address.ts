@@ -16,10 +16,11 @@ const zoneCharacter = /^[\w.~-]+$/;
 /**
  * Parses an IPv4 or IPv6 address.
  *
- * IPv4 must be four decimal numbers from 0 to 255 without leading zeros. `parse` throws on octal
- * (`0177.0.0.1`), hex (`0x7f.0.0.1`), integer (`2130706433`), and short (`127.1`) forms, because
- * programs disagree on what they mean. IPv6 follows RFC 4291: up to four hex digits per group,
- * at most one `::`, an optional dotted IPv4 address in the last 32 bits, and an optional `%zone`.
+ * IPv4 must be four decimal numbers from 0 to 255 without leading zeros. `parse` throws on the
+ * octal, hex, integer, and short forms, because programs disagree on what they mean. For example,
+ * it rejects `0177.0.0.1`, `0x7f.0.0.1`, `2130706433`, and `127.1`. IPv6 follows RFC 4291, with up
+ * to four hex digits per group and at most one `::`. The last 32 bits may be written as a dotted
+ * IPv4 address. A `%zone` at the end is optional.
  *
  * @example
  * ```ts

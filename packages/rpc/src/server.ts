@@ -22,47 +22,6 @@ type Call = {
   cancel: (() => void) | undefined;
 };
 
-<<<<<<< HEAD
-type Source = { next: () => Promise<IteratorResult<unknown>>; cancel: () => void };
-
-const contextKey = Symbol.for('portable.rpc.context');
-
-/**
- * Wraps a method so that it receives a `Context` as its first argument when it is called
- * remotely. The context's `signal` aborts when the caller cancels the call or the connection
- * closes. The remote's type has the method without the context argument. If you call the method
- * directly, it receives a signal that never aborts.
- *
- * @example
- * ```ts
- * import * as Rpc from '@portable/rpc';
- *
- * const api = {
- *   search: Rpc.withContext(async ({ signal }, query: string) => {
- *     const response = await fetch(`https://example.com/search?q=${query}`, { signal });
- *     return response.json();
- *   }),
- * };
- * ```
- */
-export function withContext<args extends unknown[], result>(
-  fn: (context: Context, ...args: args) => result,
-): (...args: args) => result {
-  const wrapper = function (this: unknown, ...args: args) {
-    return fn.call(this, { signal: new AbortController().signal }, ...args);
-  };
-  Object.defineProperty(wrapper, contextKey, { value: fn });
-  return wrapper;
-}
-
-export const error = (id: Id, code: number, message: string): ResponseMessage => ({
-  jsonrpc: '2.0',
-  id,
-  error: { code, message },
-});
-
-=======
->>>>>>> origin/main
 export type Server = {
   handle(message: unknown): Promise<void>;
   close(reason?: unknown): void;

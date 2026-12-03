@@ -1,6 +1,6 @@
 # @portable/dns
 
-Looks up DNS records over DNS-over-HTTPS (RFC 8484) with `fetch`, with the same results and error codes as `node:dns/promises`. Runs in browsers, Cloudflare Workers, Node 24+, Bun, and Deno.
+Looks up DNS records with `fetch`, using DNS-over-HTTPS. It returns the same results and error codes as `node:dns/promises`. Runs in browsers, Cloudflare Workers, Node 24+, Bun, and Deno.
 
 Replaces [tangerine](https://www.npmjs.com/package/tangerine) and [dohjs](https://www.npmjs.com/package/dohjs), and `node:dns/promises` in runtimes that don't have it.
 
@@ -33,11 +33,7 @@ await dmarcRecord(Dns.create(), 'example.com');
 await dmarcRecord(dns, 'example.com');
 ```
 
-<<<<<<< HEAD
-In tests, implement only the methods you need and cast the object:
-=======
-In tests, pass an object whose methods return fixed records. `Dns.Resolver` lists every method, so implement the ones the code under test calls and cast the object:
->>>>>>> origin/main
+In tests, pass an object whose methods return fixed records. `Dns.Resolver` lists every method, but you only need the ones the code under test calls. Implement those and cast the object:
 
 ```ts
 const resolver = {
@@ -47,86 +43,43 @@ const resolver = {
 
 ## Methods
 
-<<<<<<< HEAD
-| Method | Returns |
-| --- | --- |
-| `resolve4(name)`, `resolve6(name)` | `string[]` of addresses. IPv6 is formatted as RFC 5952 recommends. |
-| `resolveTxt(name)` | `string[][]`: one array per record, holding its strings. Join them to read SPF, DKIM, or DMARC. |
-| `resolveMx(name)` | `{ exchange, priority }[]` |
-| `resolveCname(name)`, `resolveNs(name)`, `resolvePtr(name)` | `string[]` |
-| `resolveSrv(name)` | `{ name, port, priority, weight }[]` |
-| `resolveSoa(name)` | `{ nsname, hostmaster, serial, refresh, retry, expire, minttl }` |
-| `resolveCaa(name)` | `{ critical, issue?, issuewild?, iodef?, ... }[]`. `critical` is the flags byte (128 when issuer-critical), and other keys are tags. |
-| `resolveNaptr(name)` | `{ flags, service, regexp, replacement, order, preference }[]` |
-| `reverse(ip)` | `string[]` of host names, from a PTR lookup under `in-addr.arpa` or `ip6.arpa`. |
-| `query(name, type)` | The whole response as a [@portable/dns-packet](https://portablejs.com/packages/dns-packet) `DecodedPacket`, with TTLs, the authority section, and the AD flag. Any record type works. Resolves for NOERROR and NXDOMAIN. |
-=======
-| Method                                                      | Returns                                                                                                                                                                                                                             |
-| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `resolve4(name)`, `resolve6(name)`                          | `string[]` of addresses. IPv6 is formatted as RFC 5952 recommends.                                                                                                                                                                  |
-| `resolveTxt(name)`                                          | `string[][]`: one array per record, holding its strings. Join them to read SPF, DKIM, or DMARC.                                                                                                                                     |
-| `resolveMx(name)`                                           | `{ exchange, priority }[]`                                                                                                                                                                                                          |
-| `resolveCname(name)`, `resolveNs(name)`, `resolvePtr(name)` | `string[]`                                                                                                                                                                                                                          |
-| `resolveSrv(name)`                                          | `{ name, port, priority, weight }[]`                                                                                                                                                                                                |
-| `resolveSoa(name)`                                          | `{ nsname, hostmaster, serial, refresh, retry, expire, minttl }`                                                                                                                                                                    |
-| `resolveCaa(name)`                                          | `{ critical, issue?, issuewild?, iodef?, ... }[]`, where `critical` is the flags byte (128 when issuer-critical) and each other key is the record's tag.                                                                            |
-| `resolveNaptr(name)`                                        | `{ flags, service, regexp, replacement, order, preference }[]`                                                                                                                                                                      |
-| `reverse(ip)`                                               | `string[]` of host names, from a PTR lookup under `in-addr.arpa` or `ip6.arpa`.                                                                                                                                                     |
-| `query(name, type)`                                         | The whole decoded response as a [@portable/dns-packet](https://portablejs.com/packages/dns-packet) `DecodedPacket`, with TTLs, the authority section, and the AD flag. Any record type works. It resolves for NOERROR and NXDOMAIN. |
->>>>>>> origin/main
+| Method                                                      | Returns                                                                                                                                                                                                                  |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `resolve4(name)`, `resolve6(name)`                          | `string[]` of addresses. IPv6 is formatted as RFC 5952 recommends.                                                                                                                                                       |
+| `resolveTxt(name)`                                          | `string[][]`: one array per record, holding its strings. Join them to read SPF, DKIM, or DMARC.                                                                                                                          |
+| `resolveMx(name)`                                           | `{ exchange, priority }[]`                                                                                                                                                                                               |
+| `resolveCname(name)`, `resolveNs(name)`, `resolvePtr(name)` | `string[]`                                                                                                                                                                                                               |
+| `resolveSrv(name)`                                          | `{ name, port, priority, weight }[]`                                                                                                                                                                                     |
+| `resolveSoa(name)`                                          | `{ nsname, hostmaster, serial, refresh, retry, expire, minttl }`                                                                                                                                                         |
+| `resolveCaa(name)`                                          | `{ critical, issue?, issuewild?, iodef?, ... }[]`. `critical` is the flags byte (128 when issuer-critical), and other keys are tags.                                                                                     |
+| `resolveNaptr(name)`                                        | `{ flags, service, regexp, replacement, order, preference }[]`                                                                                                                                                           |
+| `reverse(ip)`                                               | `string[]` of host names, from a PTR lookup under `in-addr.arpa` or `ip6.arpa`.                                                                                                                                          |
+| `query(name, type)`                                         | The whole response as a [@portable/dns-packet](https://portablejs.com/packages/dns-packet) `DecodedPacket`, with TTLs, the authority section, and the AD flag. Any record type works. Resolves for NOERROR and NXDOMAIN. |
 
-Each method takes `{ signal }` as its last argument. Aborting rejects with `signal.reason`.
+Every method takes `{ signal }` as its last argument. Aborting rejects with `signal.reason`.
 
-CNAME chains are followed, and records for names outside the chain are ignored. The root name is `''`, so a null MX (RFC 7505) is `{ exchange: '', priority: 0 }`, as in Node.
+CNAME chains are followed, and records for names outside the chain are ignored. The root name is `''`. As in Node, a null MX from RFC 7505 is `{ exchange: '', priority: 0 }`.
 
-Non-ASCII names are converted to punycode as `URL` does, so `straße.de` is sent as `xn--strae-oqa.de`. Names ending in `.onion` reject with `ENOTFOUND` without a request (RFC 7686).
+Non-ASCII names are converted to punycode as `URL` does. For example, `straße.de` is sent as `xn--strae-oqa.de`. As RFC 7686 requires, names ending in `.onion` reject with `ENOTFOUND` without a request.
 
 ## Options
 
-<<<<<<< HEAD
-| Option | Default | Description |
-| --- | --- | --- |
-| `endpoints` | Cloudflare, then Google | DNS-over-HTTPS URLs, tried in order. |
-| `fetch` | `globalThis.fetch` | Called as `fetch(request)` with a `Request`. Pass one to add headers, use a proxy, or mock responses. |
-| `timeout` | `5000` | Milliseconds to wait for each endpoint, including the response body. To limit the whole lookup, pass `{ signal: AbortSignal.timeout(ms) }`. |
-=======
-| Option      | Default                 | Description                                                                                                                                                                                                                  |
-| ----------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `endpoints` | Cloudflare, then Google | DNS-over-HTTPS URLs, tried in order.                                                                                                                                                                                         |
-| `fetch`     | `globalThis.fetch`      | Called as `fetch(request)` with a `Request`. Pass one to add headers, use a proxy, or mock responses.                                                                                                                        |
-| `timeout`   | `5000`                  | Milliseconds to wait for each endpoint, including the response body. A lookup that tries every endpoint can take `timeout` × the number of endpoints. To limit the whole lookup, pass `{ signal: AbortSignal.timeout(ms) }`. |
+| Option      | Default                 | Description                                                                                                                                                                                                                 |
+| ----------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `endpoints` | Cloudflare, then Google | DNS-over-HTTPS URLs, tried in order.                                                                                                                                                                                        |
+| `fetch`     | `globalThis.fetch`      | Called as `fetch(request)` with a `Request`. Pass one to add headers, use a proxy, or mock responses.                                                                                                                       |
+| `timeout`   | `5000`                  | Milliseconds to wait for each endpoint, including the response body. If every endpoint fails, a lookup can take `timeout` × the number of endpoints. To limit the whole lookup, pass `{ signal: AbortSignal.timeout(ms) }`. |
 
-`create` throws a `RangeError` when `endpoints` is empty, or when `timeout` isn't above 0 or is over 2147483647. It throws a `TypeError` when an endpoint isn't a valid URL.
->>>>>>> origin/main
+`create` throws a `RangeError` if `endpoints` is empty, or if `timeout` isn't above 0 or is over 2147483647. It throws a `TypeError` if an endpoint isn't a valid URL.
 
-`create` throws a `RangeError` when `endpoints` is empty or `timeout` is 0 or less, or over 2147483647. It throws a `TypeError` when an endpoint isn't a valid URL.
+Queries are GET requests with an ID of 0, as RFC 8484 recommends, so that HTTP caches can store responses and browsers can skip the CORS preflight. Because queries set the AD bit, the AD flag in `query()` results reports DNSSEC validation, as RFC 6840 section 5.7 describes.
 
-Queries are GET requests with an ID of 0 (RFC 8484), so HTTP caches can store responses and browsers skip the CORS preflight. They set the AD bit, so the AD flag in `query()` results reports DNSSEC validation (RFC 6840 section 5.7).
-
-The next endpoint is tried after a network error; a timeout; an HTTP error; a malformed or truncated response; a response to another question; or SERVFAIL, REFUSED, NOTIMP, or FORMERR. NXDOMAIN and an empty answer are final.
+The resolver tries the next endpoint after a network error, a timeout, or an HTTP error. It also tries it after a malformed or truncated response, a response to another question, or the response codes SERVFAIL, REFUSED, NOTIMP, and FORMERR. NXDOMAIN and an empty answer are final.
 
 ## Errors
 
 Failed lookups reject with `Dns.QueryError`. Its `code`, `syscall`, `hostname`, and `message` match `node:dns/promises`, such as `queryTxt ENOTFOUND example.com`. `cause` holds the `fetch` error, or an `Errors.ResponseError` with the `Response` for an HTTP error. When every endpoint fails, `code` is from the last one.
 
-<<<<<<< HEAD
-| `code` | Meaning |
-| --- | --- |
-| `ENOTFOUND` | The name doesn't exist (NXDOMAIN). `reverse` also uses it when there is no PTR record. |
-| `ENODATA` | The name exists, but has no records of that type. |
-| `ESERVFAIL`, `EREFUSED`, `ENOTIMP`, `EFORMERR` | The endpoint answered with that response code. |
-| `EBADRESP` | The response was malformed, truncated, for another question, not HTTP 2xx, or had another response code. |
-| `ETIMEOUT` | The endpoint didn't answer within `timeout`. |
-| `ECONNREFUSED` | `fetch` rejected. |
-| `EBADNAME` | The name has an empty label (`foo..com`), a label over 63 bytes, or a character other than letters, digits, `-`, `_`, `*`, `/`, `.`, and backslash escapes (the same as Node). |
-| `EINVAL` | `reverse` was given something that isn't an IP address, or an IPv6 address with a zone ID. |
-
-Each method rejects with a `TypeError` for a name that isn't a string.
-
-`Dns.isNotFound(error)` returns `true` when `error.code` is `ENOTFOUND`, `ENODATA`, or `EBADNAME`, meaning the name has no records. It also works for errors from `node:dns/promises`.
-
-Other `QueryError` codes, except `EINVAL`, are temporary failures you can retry.
-=======
 | `code`                                         | Meaning                                                                                                                                                                                                           |
 | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ENOTFOUND`                                    | The name doesn't exist (NXDOMAIN). `reverse` also uses it when there is no PTR record.                                                                                                                            |
@@ -135,13 +88,14 @@ Other `QueryError` codes, except `EINVAL`, are temporary failures you can retry.
 | `EBADRESP`                                     | The response was malformed, truncated, for another question, not HTTP 2xx, or had another response code.                                                                                                          |
 | `ETIMEOUT`                                     | The endpoint didn't answer within `timeout`.                                                                                                                                                                      |
 | `ECONNREFUSED`                                 | `fetch` rejected.                                                                                                                                                                                                 |
-| `EBADNAME`                                     | The name has an empty label (`foo..com`), a label over 63 bytes, or a character other than letters, digits, `-`, `_`, `*`, `/`, `.`, and backslash escapes. Node's resolver (c-ares) accepts the same characters. |
+| `EBADNAME`                                     | The name has an empty label (`foo..com`), a label over 63 bytes, or a character other than letters, digits, `-`, `_`, `*`, `/`, `.`, and backslash escapes. Node's resolver, c-ares, accepts the same characters. |
 | `EINVAL`                                       | `reverse` was given something that isn't an IP address, or an IPv6 address with a zone ID.                                                                                                                        |
 
 Each method rejects with a `TypeError` for a name that isn't a string.
 
-`Dns.isNotFound(error)` returns `true` when `error.code` is `ENOTFOUND`, `ENODATA`, or `EBADNAME`, which means the name has no records. It returns `false` for any other error. It reads `code`, so it also works for errors from `node:dns/promises` and from another copy of this package. Other `QueryError` codes, except `EINVAL`, are temporary DNS failures that you can retry. An aborted lookup rejects with `signal.reason` instead of a `QueryError`.
->>>>>>> origin/main
+`Dns.isNotFound(error)` returns `true` when `error.code` is `ENOTFOUND`, `ENODATA`, or `EBADNAME`, which means the name has no records. It returns `false` for any other error. Because it reads `code`, it also works for errors from `node:dns/promises` and from another copy of this package.
+
+Other `QueryError` codes, except `EINVAL`, are temporary DNS failures that you can retry. If you abort a lookup, it rejects with `signal.reason` instead of a `QueryError`.
 
 ```ts
 const records = await resolver.resolveTxt('_dmarc.example.com').catch((error) => {
@@ -169,10 +123,10 @@ const records = await resolver.resolveTxt('_dmarc.example.com').catch((error) =>
 
 It needs only `fetch`. `node:dns/promises` and tangerine need a DNS socket, which Cloudflare Workers and browsers don't have.
 
-- Only records in the question's CNAME chain are returned. Node and tangerine return every record of the type in the answer, so a bad or poisoned answer can add an SPF record.
-- A truncated response fails with `EBADRESP`. tangerine logs it and returns partial data.
+- Only records in the question's CNAME chain are returned. Node and tangerine return every record of the type in the answer. A bad or poisoned answer can then add an SPF record.
+- Lookups fail with `EBADRESP` for a truncated response. tangerine logs the error and returns partial data.
 - TXT strings are decoded as UTF-8, and SOA values above 2^31 stay positive. Node decodes TXT as Latin-1 and makes those SOA values negative.
-- Lookups clear their timers. tangerine leaked an `AbortController` per lookup (tangerine #12).
+- Lookups clear their timers. tangerine leaked an `AbortController` per lookup, as tangerine issue #12 reports.
 
 <!-- bench:start -->
 <table>
@@ -208,9 +162,9 @@ Differences to check when you switch from `node:dns/promises`:
 
 - There's no `resolver.cancel()`. Pass `{ signal }` to each call instead.
 - There's no `ttl: true`. Use `(await resolver.query(name, 'A')).answers`, where each record has a `ttl`.
-- There's no `resolve(name, type)`, `resolveAny`, `resolveTlsa`, or `resolveCert`. Use `query(name, type)`. Most public resolvers refuse ANY (RFC 8482).
+- There's no `resolve(name, type)`, `resolveAny`, `resolveTlsa`, or `resolveCert`. Use `query(name, type)`. Most public resolvers refuse ANY queries, as RFC 8482 allows.
 - There's no `lookup` or `lookupService`, because DNS-over-HTTPS can't read the hosts file or call `getaddrinfo`.
 - A NOERROR answer with only a CNAME rejects with `ENODATA`. Node returns `[]`.
 - An unknown response code, such as YXDOMAIN, is `EBADRESP`. Node reports `ENODATA`.
-- An IPv4-compatible IPv6 address is written as `::bd60:1` (RFC 5952). Node writes `::189.96.0.1`.
-- A truncated response rejects with `EBADRESP`, because DNS-over-HTTPS has no TCP fallback.
+- IPv4-compatible IPv6 addresses are written as `::bd60:1`, as RFC 5952 recommends. Node writes `::189.96.0.1`.
+- Lookups reject with `EBADRESP` for a truncated response, because DNS-over-HTTPS has no TCP fallback.

@@ -10,10 +10,10 @@ export declare namespace DecoderStream {
      */
     signal?: AbortSignal | undefined;
     /**
-     * JSONPath expressions for the values to emit. Supported: `$` (the root), `.name`, `['name']`,
-     * `[0]`, `.*`, `[*]`, and `..` (any depth). Every value that matches any path is emitted, and
-     * a nested match is emitted before the value that contains it. The default `['$']` emits each
-     * top-level value whole, so pass a narrower path to keep memory low.
+     * JSONPath expressions for the values to emit. The stream supports the root `$`, `.name`,
+     * `['name']`, `[0]`, `.*`, `[*]`, and `..` for any depth. It emits every value that matches any
+     * path, and it emits a nested match before the value that contains it. The default `['$']`
+     * emits each top-level value whole. To keep memory low, pass a narrower path.
      * @default ['$']
      */
     paths?: readonly string[] | undefined;
@@ -72,15 +72,15 @@ const jsonCharacters = /* @__PURE__ */ (() => {
 })();
 
 /**
- * A `TransformStream` that parses JSON text as it arrives and emits the values found at the given
- * JSONPath expressions, without holding the whole document in memory. Only matched values are
+ * A `TransformStream` that parses JSON text as it arrives and emits the values at the given
+ * JSONPath expressions. It doesn't hold the whole document in memory. Only matched values are
  * built, with `JSON.parse`, and everything else is checked for syntax and dropped. Input may hold
  * several top-level values separated by whitespace, as in NDJSON or concatenated JSON.
  *
- * The stream fails with `InvalidInputError` on malformed JSON, with `TruncatedError` when the
- * input ends inside a value, and with `MaxLengthError` on a matched value longer than `maxLength`.
- * A structural error inside a matched value, such as a missing comma, is reported when that value
- * ends. Empty input emits nothing and doesn't fail.
+ * The stream fails with `InvalidInputError` on malformed JSON. It fails with `TruncatedError` when
+ * the input ends inside a value, and with `MaxLengthError` on a matched value longer than
+ * `maxLength`. If a matched value has a structural error, such as a missing comma, the stream
+ * reports it when that value ends. Empty input emits nothing and doesn't fail.
  *
  * @example
  * ```ts

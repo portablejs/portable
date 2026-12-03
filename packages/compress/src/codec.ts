@@ -120,12 +120,12 @@ export async function decode(
     firstError = error;
   }
 
-  // DecompressionStream rejects anything after the first gzip member. Each member starts with
-  // 1f 8b 08, so if another member follows, the current member ends where one of those sequences
-  // starts. Decoding a prefix that ends before the member's end fails with TruncatedError, and
-  // decoding one that runs past it fails with InvalidInputError, so memberEnd binary searches the
-  // positions. Trying each position in turn would take quadratic time when the member's data
-  // contains 1f 8b 08 many times.
+  // DecompressionStream rejects anything after the first gzip member. Members start with
+  // 1f 8b 08. If another member follows, the current member ends where one of those sequences
+  // starts. If a decoded prefix ends before the member's end, decoding fails with TruncatedError.
+  // If it runs past the end, decoding fails with InvalidInputError. memberEnd uses these two
+  // errors to binary search the positions. Trying each position in turn would take quadratic time
+  // when the member's data contains 1f 8b 08 many times.
   chunks.length = 0;
   length = 0;
   const memberEnd = async (offset: number): Promise<number> => {

@@ -28,16 +28,9 @@ export declare namespace toUnicode {
 
 /**
  * Converts a domain name to the ASCII form that DNS and `URL` use, with Punycode `xn--` labels for
-<<<<<<< HEAD
- * non-ASCII labels. Follows UTS #46 and the URL Standard's domain parser, so the result equals
- * `new URL('http://' + domain).hostname` when `URL` follows the standard, with three exceptions.
- * `toAscii` doesn't parse IPv4 numbers or decode percent-encoding, and it throws where `URL`
- * would end the host at `/`, `?`, `#`, or `:`.
-=======
  * non-ASCII labels. Uses the runtime's URL host parser for UTS #46, so it rejects any domain the
  * parser rejects, such as a domain with a character newer than the parser's Unicode tables. It
  * applies the bidi rule itself, because the parsers in Node and Cloudflare Workers skip it.
->>>>>>> origin/main
  *
  * @example
  * ```ts

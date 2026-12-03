@@ -70,14 +70,16 @@ export declare namespace verify {
 }
 
 /**
- * Verifies every DKIM-Signature field of a message (RFC 6376, RFC 8301, RFC 8463) and resolves to
- * one result per field, in header order. A message without signatures gives an empty array. The
- * body is read once, whatever the number of signatures, and keys are looked up while it is read.
+ * Verifies every DKIM-Signature field of a message, as RFC 6376, RFC 8301, and RFC 8463 describe.
+ * It resolves to one result per field, in header order. If the message has no signatures, the
+ * array is empty. `verify` reads the body once, whatever the number of signatures, and looks up
+ * the keys while it reads.
  *
- * Results follow RFC 8601: `fail` for a body or signature that doesn't match, `policy` for
- * rsa-sha1 and short RSA keys, `neutral` for a signature that can't be processed, `permerror` for
- * a missing, revoked, or unusable key, and `temperror` for a DNS failure. The promise rejects only
- * for invalid options, a failing message stream, or an aborted `signal`.
+ * The results use the values of RFC 8601. A body or signature that doesn't match gives `fail`.
+ * An rsa-sha1 signature or a short RSA key gives `policy`, and a signature that can't be
+ * processed gives `neutral`. A missing, revoked, or unusable key gives `permerror`, and a DNS
+ * failure gives `temperror`. The promise rejects only for invalid options, a failing message
+ * stream, or an aborted `signal`.
  *
  * @example
  * ```ts

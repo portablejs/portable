@@ -1,12 +1,8 @@
 # @portable/queue
 
-<<<<<<< HEAD
-Limits how many async tasks run at once, with priorities, cancellation via `AbortSignal`, and an optional rate limit. It also has `map`, which runs a function over an iterable with a concurrency limit, and `once`, which calls a function once and shares the result. Runs in browsers, Cloudflare Workers, Node 24+, Bun, and Deno.
-=======
-Limits how many async tasks run at once, in memory. A queue runs tasks by priority, cancels them with `AbortSignal`, and can cap how many tasks start per interval. You can also pause and resume it. `map` runs a function over an iterable or async iterable with a concurrency limit, and `once` calls a function once and gives every caller its result. Runs in browsers, Cloudflare Workers, Node 24+, Bun, and Deno.
->>>>>>> origin/main
+Limits how many async tasks run at once, in memory. Queues run tasks by priority, cancel them with `AbortSignal`, and can cap how many tasks start per interval. You can also pause and resume it. `map` runs a function over an iterable or async iterable with a concurrency limit. `once` calls a function once and shares the result. Runs in browsers, Cloudflare Workers, Node 24+, Bun, and Deno.
 
-Replaces [p-limit](https://www.npmjs.com/package/p-limit), [p-queue](https://www.npmjs.com/package/p-queue), [p-map](https://www.npmjs.com/package/p-map), and [p-throttle](https://www.npmjs.com/package/p-throttle). Tasks are kept in memory, so they are lost when the process exits.
+Replaces [p-limit](https://www.npmjs.com/package/p-limit), [p-queue](https://www.npmjs.com/package/p-queue), [p-map](https://www.npmjs.com/package/p-map), and [p-throttle](https://www.npmjs.com/package/p-throttle). Tasks are kept in memory and are lost when the process exits.
 
 ```sh
 npm install @portable/queue
@@ -37,51 +33,30 @@ const db = await connect();
 
 Returns a queue object.
 
-<<<<<<< HEAD
-| Option | Default | Description |
-| --- | --- | --- |
-| `concurrency` | `Infinity` | The most tasks that run at once. A positive integer or `Infinity`. |
-| `interval` | `0` | The sliding window for `intervalCap`, in ms. `0` turns rate limiting off. |
+| Option        | Default    | Description                                                                       |
+| ------------- | ---------- | --------------------------------------------------------------------------------- |
+| `concurrency` | `Infinity` | The most tasks that run at once. A positive integer or `Infinity`.                |
+| `interval`    | `0`        | The sliding window for `intervalCap`, in ms. `0` turns rate limiting off.         |
 | `intervalCap` | `Infinity` | The most tasks that start in any `interval` ms. Has no effect without `interval`. |
-| `signal` | | Aborting rejects every waiting, running, and later task with `signal.reason`. |
+| `signal`      |            | Aborting rejects every waiting, running, and later task with `signal.reason`.     |
 
-| Member | Description |
-| --- | --- |
-| `add(task, { priority, signal })` | Adds a task and returns a promise for its result. `task` receives `{ signal }`. Higher `priority` starts first (default `0`). Equal priorities start in the order added. |
-| `idle()` | Resolves when no task is waiting or running. Never rejects. A paused queue with waiting tasks isn't idle until `resume()` or `clear()`. |
-| `pause()`, `resume()` | Stop and restart starting tasks. Running tasks continue. |
-| `clear()` | Removes every waiting task and rejects its promise with an `AbortError` `DOMException`. Running tasks continue. |
-| `size` | The number of waiting tasks. |
-| `pending` | The number of running tasks. |
-| `paused` | Whether the queue is paused. |
-| `concurrency` | Read or set the limit. Raising it starts waiting tasks at once. |
-| `[Symbol.asyncDispose]()` | Like aborting the queue's `signal`, but with an `AbortError` `DOMException`, and resolves once running tasks have settled. Only where the runtime has `Symbol.asyncDispose`, and typed only when your `lib` includes `esnext.disposable`. |
-=======
-| Option        | Default    | Description                                                                                                 |
-| ------------- | ---------- | ----------------------------------------------------------------------------------------------------------- |
-| `concurrency` | `Infinity` | The most tasks that run at once. A positive integer or `Infinity`.                                          |
-| `interval`    | `0`        | The length of the sliding window for `intervalCap`, in ms. `0` turns rate limiting off.                     |
-| `intervalCap` | `Infinity` | The most tasks that start in any `interval` ms. Needs `interval`, and has no effect when `interval` is `0`. |
-| `signal`      |            | Aborting it rejects every waiting and running task with `signal.reason`, and every task added later.        |
+| Member                            | Description                                                                                                                                                                                                                               |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `add(task, { priority, signal })` | Adds a task and returns a promise for its result. `task` receives `{ signal }`. Higher `priority` starts first (default `0`). Equal priorities start in the order added.                                                                  |
+| `idle()`                          | Resolves when no task is waiting or running. Never rejects. A paused queue with waiting tasks isn't idle until `resume()` or `clear()`.                                                                                                   |
+| `pause()`, `resume()`             | Stop and restart starting tasks. Running tasks continue.                                                                                                                                                                                  |
+| `clear()`                         | Removes every waiting task and rejects its promise with an `AbortError` `DOMException`. Running tasks continue.                                                                                                                           |
+| `size`                            | The number of waiting tasks.                                                                                                                                                                                                              |
+| `pending`                         | The number of running tasks.                                                                                                                                                                                                              |
+| `paused`                          | Whether the queue is paused.                                                                                                                                                                                                              |
+| `concurrency`                     | Read or set the limit. Raising it starts waiting tasks at once.                                                                                                                                                                           |
+| `[Symbol.asyncDispose]()`         | Like aborting the queue's `signal`, but with an `AbortError` `DOMException`, and resolves once running tasks have settled. Only where the runtime has `Symbol.asyncDispose`, and typed only when your `lib` includes `esnext.disposable`. |
 
-| Member                            | Description                                                                                                                                                                                                                                                                                                                                                               |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `add(task, { priority, signal })` | Adds a task and returns a promise for its result. `task` receives `{ signal }`. Higher `priority` starts first (default `0`), and equal priorities start in the order they were added.                                                                                                                                                                                    |
-| `idle()`                          | Resolves when no task is waiting or running. It never rejects. A paused queue with waiting tasks doesn't become idle until `resume()` or `clear()`.                                                                                                                                                                                                                       |
-| `pause()`, `resume()`             | Stop and restart starting tasks. Running tasks continue.                                                                                                                                                                                                                                                                                                                  |
-| `clear()`                         | Removes every waiting task and rejects its promise with an `AbortError` `DOMException`. Running tasks continue.                                                                                                                                                                                                                                                           |
-| `size`                            | The number of waiting tasks.                                                                                                                                                                                                                                                                                                                                              |
-| `pending`                         | The number of running tasks.                                                                                                                                                                                                                                                                                                                                              |
-| `paused`                          | Whether the queue is paused.                                                                                                                                                                                                                                                                                                                                              |
-| `concurrency`                     | Read or set the limit. Raising it starts waiting tasks at once.                                                                                                                                                                                                                                                                                                           |
-| `[Symbol.asyncDispose]()`         | Rejects waiting and running tasks and every later `add` with an `AbortError` `DOMException`, and aborts the `signal` of running tasks, as aborting the queue's `signal` does. It then resolves once the running tasks have settled. It exists only where the runtime has `Symbol.asyncDispose`, and TypeScript sees it only when your `lib` includes `esnext.disposable`. |
->>>>>>> origin/main
-
-The `signal` passed to a task aborts when the task's `signal` or the queue's `signal` aborts, or when the queue is disposed. A waiting task is removed. For a running task, `add` rejects at once, but the task keeps its slot until it settles, so no more than `concurrency` tasks ever run. Pass the signal on to `fetch` or whatever the task awaits so it stops early.
+The `signal` passed to a task aborts when the task's `signal` or the queue's `signal` aborts, or when the queue is disposed. If the task is still waiting, it is removed. If it is running, `add` rejects at once, but the task keeps its slot until it settles. No more than `concurrency` tasks ever run. Pass the signal on to `fetch` or whatever the task awaits, so that it stops early.
 
 If `clear()` or an abort removes a task before it starts, ignoring its rejected promise doesn't cause an unhandled rejection. A task that fails rejects as usual, so handle or `await` it.
 
-A queue declared with `await using` is disposed when the scope ends, even if the code throws:
+If you declare a queue with `await using`, it is disposed when the scope ends, even if the code throws:
 
 ```ts
 async function crawl(urls: string[]) {
@@ -90,9 +65,9 @@ async function crawl(urls: string[]) {
 }
 ```
 
-Without `Symbol.asyncDispose`, e.g. in Safari 26, create the queue with a `signal`, abort it, and then `await queue.idle()`.
+Without `Symbol.asyncDispose`, as in Safari 26, create the queue with a `signal`, abort it, and then `await queue.idle()`.
 
-A task that adds and awaits another task on the same queue can deadlock, e.g. with `concurrency: 1`. Give nested work its own queue.
+If a task adds another task to the same queue and awaits it, the queue can deadlock, for example with `concurrency: 1`. Give nested work its own queue.
 
 ### `Queue.limit(concurrency)`
 
@@ -102,45 +77,29 @@ Returns `create({ concurrency }).add`, for when you only need to run tasks.
 
 Calls `fn(item, { index, signal })` on every item of `input`, at most `concurrency` at once, and resolves with the results in input order.
 
-`input` is any iterable or async iterable. It is read one item at a time as slots free up, so an endless generator works. Promise items are passed to `fn` without being awaited.
+`input` is any iterable or async iterable. `map` reads it one item at a time as slots free up, which lets it take an endless generator. Promise items are passed to `fn` without being awaited.
 
-<<<<<<< HEAD
-| Option | Default | Description |
-| --- | --- | --- |
-| `concurrency` | `Infinity` | The most calls of `fn` that run at once. |
-| `signal` | | Aborting rejects with `signal.reason`, aborts the signal passed to `fn`, and stops reading `input`. |
-| `stopOnError` | `true` | If `true`, the first error rejects at once, aborts running calls with that error as `signal.reason`, and closes `input`. If `false`, every item is mapped and the errors reject as one `AggregateError`, in input order. |
+| Option        | Default    | Description                                                                                                                                                                                                              |
+| ------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `concurrency` | `Infinity` | The most calls of `fn` that run at once.                                                                                                                                                                                 |
+| `signal`      |            | Aborting rejects with `signal.reason`, aborts the signal passed to `fn`, and stops reading `input`.                                                                                                                      |
+| `stopOnError` | `true`     | If `true`, the first error rejects at once, aborts running calls with that error as `signal.reason`, and closes `input`. If `false`, every item is mapped and the errors reject as one `AggregateError`, in input order. |
 
-If `input`'s `next()` throws, rejects, or returns a non-object, `map` rejects at once with that error and aborts the running calls, whatever `stopOnError` is.
+If `next()` on `input` throws, rejects, or returns a non-object, `map` rejects at once with that error instead of an `AggregateError`, whatever `stopOnError` is. It also aborts the signal passed to the running calls.
 
 ### `Queue.once(fn, { cache })`
 
 Returns a function that calls `fn` once and gives every caller the same promise. After a rejection, the next call calls `fn` again.
 
-With `cache: false`, only calls made while `fn` is running share its result, e.g. for a token refresh. There is no reset, so to start over, create a new `once`.
+With `cache: false`, only calls made while `fn` is running share its result, as a token refresh needs. There is no reset. To start over, create a new `once` or use `cache: false`.
 
-Invalid arguments throw at once: a `TypeError` for the wrong type, such as a non-number `priority`, and a `RangeError` for a value out of range, such as `concurrency: 0` or a `NaN` priority.
-=======
-| Option        | Default    | Description                                                                                                                                                                                                                                                 |
-| ------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `concurrency` | `Infinity` | The most calls of `fn` that run at once.                                                                                                                                                                                                                    |
-| `signal`      |            | Rejects with `signal.reason`, aborts the signal passed to `fn` and stops reading `input`.                                                                                                                                                                   |
-| `stopOnError` | `true`     | With `true`, the first error rejects at once, aborts the signal passed to the calls still running with that error as `signal.reason`, and closes `input`. With `false`, every item is mapped and the errors reject as one `AggregateError`, in input order. |
-
-If `next()` on `input` throws, rejects, or returns a value that isn't an object, `map` rejects at once with that error instead of an `AggregateError`, whatever `stopOnError` is. It also aborts the signal passed to the running calls.
-
-### `Queue.once(fn, { cache })`
-
-Returns a function that calls `fn` once and gives every caller the same promise. After a rejection the next call calls `fn` again. With `cache: false`, only calls made while `fn` is running share its result, which suits a token refresh. There is no reset, so to start over, create a new `once` or use `cache: false`.
-
-Invalid arguments throw at once. A function throws a `TypeError` for an argument of the wrong type, such as a `priority` that isn't a number or a `fn` for `map` that isn't a function. It throws a `RangeError` for a value out of range, such as `concurrency: 0` or a `NaN` priority.
->>>>>>> origin/main
+Invalid arguments throw at once. The functions throw a `TypeError` for an argument of the wrong type, such as a `priority` that isn't a number, or a `fn` for `map` that isn't a function. They throw a `RangeError` for a value out of range, such as `concurrency: 0` or a `NaN` priority.
 
 ## Rate limits
 
-No more than `intervalCap` tasks start in any `interval` ms. The window slides, like p-queue's and p-throttle's `strict` mode, so there is no burst at a window boundary. Time comes from `performance.now()`, so system clock changes have no effect.
+No more than `intervalCap` tasks start in any `interval` ms. The window slides, like p-queue's and p-throttle's `strict` mode, which prevents a burst at a window boundary. Because time comes from `performance.now()`, system clock changes have no effect.
 
-A queue with only a rate limit replaces p-throttle:
+With only a rate limit, a queue replaces p-throttle:
 
 ```ts
 const queue = Queue.create({ interval: 1000, intervalCap: 5 });
@@ -175,30 +134,22 @@ To time out a task, pass `{ signal: AbortSignal.timeout(5000) }` to `add`. This 
 
 ## Types
 
-<<<<<<< HEAD
-| Type | Description |
-| --- | --- |
-| `Queue.Queue` | The object `create` returns. |
-| `Queue.Task` | `(context) => value \| Promise<value>`, a function the queue runs. |
-| `Queue.Context` | `{ signal }`, what a task receives. |
-=======
 | Type            | Description                                                                                                                          |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `Queue.Queue`   | The object `create` returns.                                                                                                         |
 | `Queue.Task`    | `(context) => value \| Promise<value>`, a function the queue runs.                                                                   |
 | `Queue.Context` | `{ signal }`, what a task receives. The signal aborts when the task's or the queue's `signal` aborts, or when the queue is disposed. |
->>>>>>> origin/main
 
 ## Why use this over p-limit, p-queue, p-map, and p-throttle
 
 They are four packages with four APIs. This package has one task shape and one way to cancel across all of them, and no dependencies outside `@portable/*`.
 
 - Per-task overhead is lower. Running 1,000 tasks at `concurrency: 10` costs about 0.5 µs per task with `limit` or `create` in Node 24, against 0.8 µs for p-limit and 2 µs for p-queue. `map` costs about 0.1 µs per item, against 0.7 µs for p-map.
-- An aborted running task keeps its slot. p-queue frees the slot while the task may still be running, so more than `concurrency` tasks can run.
+- An aborted running task keeps its slot. p-queue frees the slot while the task may still be running, which lets more than `concurrency` tasks run.
 - `clear()` rejects the removed tasks with an `AbortError`. p-limit's `clearQueue()` leaves them pending forever unless `rejectOnClear` is set.
-- `map` aborts running calls after the first error or when `signal` aborts. p-map gives the mapper no signal, so the other calls run to the end.
+- `map` aborts running calls after the first error or when `signal` aborts. Because p-map gives the mapper no signal, the other calls run to the end.
 - The rate limit is a sliding window measured with `performance.now()`. p-queue's default fixed windows let twice `intervalCap` tasks start around a boundary, and its use of `Date.now()` stalls the queue if the clock goes back.
-- Tasks run in the async context of their `add` call, as in p-limit and p-queue, so in Node they see the caller's `AsyncLocalStorage` values.
+- Tasks run in the async context of their `add` call, as in p-limit and p-queue. In Node, they see the caller's `AsyncLocalStorage` values.
 
 Differences to check when you switch:
 

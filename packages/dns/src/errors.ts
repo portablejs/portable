@@ -1,18 +1,19 @@
 import * as Errors from '@portable/errors';
 export declare namespace QueryError {
   /**
-   * The error codes of `node:dns`, so a check of `error.code` works with either resolver.
-   * When every endpoint fails, the code describes the last endpoint's failure.
+   * The resolver uses the error codes of `node:dns`. A check of `error.code` therefore works with
+   * either resolver. When every endpoint fails, the code describes the last endpoint's failure.
    *
-   * - `ENOTFOUND`: the name doesn't exist (NXDOMAIN).
-   * - `ENODATA`: the name exists but has no records of the requested type.
-   * - `ESERVFAIL`, `EREFUSED`, `ENOTIMP`, `EFORMERR`: the endpoint answered with that response code.
-   * - `EBADRESP`: the response was malformed, truncated, for another question, not HTTP 2xx, or had
-   *   another response code.
-   * - `ETIMEOUT`: the endpoint didn't answer within `timeout`.
-   * - `ECONNREFUSED`: `fetch` rejected, as it does when the network or the endpoint is down.
-   * - `EBADNAME`: the name can't be written as a DNS name.
-   * - `EINVAL`: `reverse` was given something that isn't an IP address.
+   * - `ENOTFOUND` means the name doesn't exist (NXDOMAIN).
+   * - `ENODATA` means the name exists but has no records of the requested type.
+   * - `ESERVFAIL`, `EREFUSED`, `ENOTIMP`, and `EFORMERR` mean the endpoint answered with that
+   *   response code.
+   * - `EBADRESP` means the response was malformed, truncated, for another question, not HTTP 2xx,
+   *   or had another response code.
+   * - `ETIMEOUT` means the endpoint didn't answer within `timeout`.
+   * - `ECONNREFUSED` means `fetch` rejected, as it does when the network or the endpoint is down.
+   * - `EBADNAME` means the name can't be written as a DNS name.
+   * - `EINVAL` means `reverse` was given something that isn't an IP address.
    */
   type Code =
     | 'ENOTFOUND'

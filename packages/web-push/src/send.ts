@@ -43,15 +43,12 @@ export declare namespace toRequest {
 }
 
 /**
- * Builds the push request for a subscription: a `POST` to its endpoint with the encrypted payload
- * and the `TTL`, `Content-Encoding`, `Authorization`, `Urgency`, and `Topic` headers. Use it to
+ * Builds the push request for a subscription. The request is a `POST` to the subscription's
+ * endpoint, with the encrypted payload and the `TTL`, `Content-Encoding`, `Authorization`,
+ * `Urgency`, and `Topic` headers. Use it to
  * send with your own `fetch` or queue. `send` calls it for you. Send the request within 12 hours,
-<<<<<<< HEAD
- * before its VAPID token expires.
-=======
  * before its VAPID token expires. The request has `redirect: 'manual'`, so
  * `fetch` doesn't follow a redirect to an address the endpoint check didn't see.
->>>>>>> origin/main
  *
  * @example
  * ```ts

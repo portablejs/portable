@@ -178,10 +178,10 @@ export declare namespace limitBytes {
 }
 
 /**
- * A `TransformStream` that passes chunks through unchanged and fails with `MaxBytesError`
- * once more than `maxBytes` bytes have passed. The chunk that crosses the limit is not
- * passed on, and the source is cancelled. String chunks count as their UTF-8 length. Any other
- * kind of chunk errors the stream with a `TypeError`.
+ * Returns a `TransformStream` that passes chunks through unchanged. It fails with `MaxBytesError`
+ * once more than `maxBytes` bytes have passed. It doesn't pass on the chunk that crosses the
+ * limit, and it cancels the source. String chunks count as their UTF-8 length. Other kinds of
+ * chunk error the stream with a `TypeError`.
  *
  * @example
  * ```ts

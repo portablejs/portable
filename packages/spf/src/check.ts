@@ -128,11 +128,11 @@ const methods: { [key in keyof Answers]: Lookup<Answers[key]> } = {
 
 /**
  * Checks whether an SMTP client may send mail for a domain, as RFC 7208's `check_host()` does. It
- * reads the SPF record of the MAIL FROM domain, or of the HELO name when the sender is empty, and
- * evaluates it against the client's IP address, with the RFC's limits of 10 DNS-querying terms
- * and 2 void lookups. DNS failures give `temperror`, and broken records give `permerror`. The
- * promise rejects only for an `ip` that isn't an IP address or a `resolver` without the
- * `Resolver` methods, or with `signal.reason` when `signal` aborts.
+ * reads the SPF record of the MAIL FROM domain, or of the HELO name when the sender is empty. It
+ * evaluates the record against the client's IP address, with the RFC's limits of 10 DNS-querying
+ * terms and 2 void lookups. It resolves to `temperror` for a DNS failure and to `permerror` for a
+ * broken record. The promise rejects only if `ip` isn't an IP address or `resolver` lacks the
+ * `Resolver` methods. It also rejects with `signal.reason` when `signal` aborts.
  *
  * @example
  * ```ts

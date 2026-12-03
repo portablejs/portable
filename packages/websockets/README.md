@@ -1,6 +1,6 @@
 # @portable/websockets
 
-A WebSocket that reconnects when the connection drops. You read and write through web streams that stay the same across reconnects. Runs in browsers, Cloudflare Workers, Node 24+, Bun, and Deno.
+A socket that reconnects when the connection drops, built on the platform's WebSocket. You read and write through web streams that stay the same across reconnects. Runs in browsers, Cloudflare Workers, Node 24+, Bun, and Deno.
 
 Replaces [reconnecting-websocket](https://www.npmjs.com/package/reconnecting-websocket), [partysocket](https://www.npmjs.com/package/partysocket), and [websocket-ts](https://www.npmjs.com/package/websocket-ts).
 
@@ -57,75 +57,58 @@ The first attempt starts at once. When a connection drops or an attempt fails, `
 3. Writes queued while disconnected are sent in order.
 4. Writes go straight to the socket until the connection drops.
 
-<<<<<<< HEAD
-| Option | Default | Description |
-| --- | --- | --- |
-| `protocols` | | Subprotocols, as for `new WebSocket(url, protocols)`. |
-| `signal` | | Closes the socket with code 1000 and fails both streams with `signal.reason`. |
-| `open` | | `({ send, messages, signal }) => void \| Promise<void>`. Runs on every connection before queued writes are sent, e.g. to authenticate. `send` writes ahead of the queue. `signal` aborts when this connection closes or `timeout` expires. If `open` throws, `connect` closes the socket and retries after `delay`. |
-| `delay` | `{ initial: 1000, max: 30000 }` | Wait before each retry: milliseconds, `{ initial, max, factor = 2, jitter = true }` for exponential backoff, or `({ attempt, error }) => ms`, where `attempt` counts failures in a row from 1. It is `Timers.Delay` from [@portable/timers](https://portablejs.com/packages/timers). |
-| `attempts` | `Infinity` | How many attempts in a row may fail before `connect` gives up, counting the first. The streams then fail with the last error. A connection that finishes `open` resets the count. |
-| `timeout` | `10000` | Ms for one attempt to open and finish `open`. |
-| `reconnectIf` | see below | `({ code, reason }, { attempt }) => boolean \| Promise<boolean>`. Called when a close event ends the connection, with `attempt` as the failures in a row including this one. Return `false` to make the close final. A rejection fails both streams. Timeouts, missed heartbeats, and errors from `open` don't call it, and always retry until `attempts` runs out. |
-| `maxQueued` | `1000` | Writes to hold while disconnected. Further writes wait, so `writer.ready` and `writer.write()` stay pending. |
-| `highWaterMark` | `1048576` | Writes wait while the socket's `bufferedAmount` is above this many bytes. |
-| `maxBuffered` | `Infinity` | Bytes of binary messages plus UTF-16 code units of text messages to hold while the reader is behind. Past it, both streams fail with `MaxBufferedError` and the socket closes. |
-| `heartbeat` | | `{ ping, pong, interval, timeout = interval }`. Sends `ping` every `interval` ms. If no message for which `pong(message)` returns `true` arrives within `timeout` ms, `connect` reconnects. Pongs don't reach `readable`. |
-| `WebSocket` | `globalThis.WebSocket` | The class to construct, such as the ws package's in older Node or a fake in tests. |
+| Option          | Default                         | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| --------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `protocols`     |                                 | Subprotocols, as for `new WebSocket(url, protocols)`.                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `signal`        |                                 | Closes the socket with code 1000 and fails both streams with `signal.reason`.                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `open`          |                                 | `({ send, messages, signal }) => void \| Promise<void>`. Runs on every connection before queued writes are sent, e.g. to authenticate. `send` writes ahead of the queue. `signal` aborts when this connection closes or `timeout` expires. If `open` throws, `connect` closes the socket and retries after `delay`.                                                                                                                                                                 |
+| `delay`         | `{ initial: 1000, max: 30000 }` | Wait before each retry: milliseconds, `{ initial, max, factor = 2, jitter = true }` for exponential backoff, or `({ attempt, error }) => ms`, where `attempt` counts failures in a row from 1. It is `Timers.Delay` from [@portable/timers](https://portablejs.com/packages/timers).                                                                                                                                                                                                |
+| `attempts`      | `Infinity`                      | How many attempts in a row may fail before `connect` gives up, counting the first. The streams then fail with the last error, such as a `CloseError` or a `TimeoutError`. A connection that finishes `open` resets the count.                                                                                                                                                                                                                                                       |
+| `timeout`       | `10000`                         | Ms for one attempt to open and finish `open`.                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `reconnectIf`   | see below                       | `({ code, reason }, { attempt }) => boolean \| Promise<boolean>`. Called when a close event ends the connection, with `attempt` as the failures in a row including this one. Return `false` to make the close final. A rejection fails both streams with its error. Timeouts, missed heartbeat replies, and errors from `open` don't call it, and always retry until `attempts` runs out. When `attempts` runs out, both streams fail with the last error, whatever its close code. |
+| `maxQueued`     | `1000`                          | Writes to hold while disconnected. Further writes wait, so `writer.ready` and `writer.write()` stay pending.                                                                                                                                                                                                                                                                                                                                                                        |
+| `highWaterMark` | `1048576`                       | Writes wait while the socket's `bufferedAmount` is above this many bytes.                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `maxBuffered`   | `Infinity`                      | Bytes of binary messages plus UTF-16 code units of text messages (`string.length`), to hold while the reader is behind. Past it, both streams fail with `MaxBufferedError` and the socket closes.                                                                                                                                                                                                                                                                                   |
+| `heartbeat`     |                                 | `{ ping, pong, interval, timeout = interval }`. Sends `ping` every `interval` ms. If no message for which `pong(message)` returns `true` arrives within `timeout` ms, the connection counts as dead and `connect` reconnects. Pongs don't reach `readable`.                                                                                                                                                                                                                         |
+| `WebSocket`     | `globalThis.WebSocket`          | The class to construct, such as the ws package's in older Node or a fake in tests.                                                                                                                                                                                                                                                                                                                                                                                                  |
 
-By default, these close codes are final, because reconnecting won't change the server's answer: 1000 (normal), 1002 (protocol error), 1003 (unsupported data), 1007 (invalid data), 1008 (policy violation), 1009 (message too big), and 1010 (missing extension). Every other code reconnects, including 1001, 1005, 1006, 1011 to 1014, and 4000 to 4999.
-=======
-| Option          | Default                         | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| --------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `protocols`     |                                 | Subprotocols, as for `new WebSocket(url, protocols)`.                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `signal`        |                                 | Closes the socket with code 1000 and fails both streams with `signal.reason`.                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `open`          |                                 | `({ send, messages, signal }) => void \| Promise<void>`. Runs on every connection before queued writes are sent. `send` writes ahead of the queue, and `signal` aborts when this connection closes or `timeout` expires. If `open` throws, the socket closes and `connect` tries again after `delay`.                                                                                                                                                                                                           |
-| `delay`         | `{ initial: 1000, max: 30000 }` | Wait before each retry: milliseconds, `{ initial, max, factor = 2, jitter = true }` for exponential backoff, or `({ attempt, error }) => ms`. `attempt` counts failures in a row from 1. It is `Timers.Delay` from [@portable/timers](https://portablejs.com/packages/timers).                                                                                                                                                                                                                                  |
-| `attempts`      | `Infinity`                      | How many attempts in a row, counting the first, may fail before `connect` gives up. The streams then fail with the last error, such as a `CloseError` or a `TimeoutError`. A connection that finishes `open` resets the count.                                                                                                                                                                                                                                                                                  |
-| `timeout`       | `10000`                         | Milliseconds for one attempt to open and finish `open`.                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `reconnectIf`   | see below                       | `({ code, reason }, { attempt }) => boolean \| Promise<boolean>`. Called when a close event ends the connection. `connect` doesn't call it after a timeout, a missed heartbeat reply, or an `open` that throws, and retries those until `attempts` runs out. `attempt` is the number of failures in a row, including this one. Return `false` to make the close final. A rejection fails both streams with its error. When `attempts` runs out, both streams fail with the last error, whatever its close code. |
-| `maxQueued`     | `1000`                          | Writes to hold while disconnected. Further writes wait, so `writer.ready` and `writer.write()` stay pending.                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `highWaterMark` | `1048576`                       | Writes wait while the socket's `bufferedAmount` is above this many bytes.                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `maxBuffered`   | `Infinity`                      | Bytes of received binary messages, plus UTF-16 code units of text messages (`string.length`), to hold while the reader is behind. Past it, both streams fail with `MaxBufferedError` and the socket closes.                                                                                                                                                                                                                                                                                                     |
-| `heartbeat`     |                                 | `{ ping, pong, interval, timeout = interval }`. Sends `ping` every `interval` ms. When no message for which `pong(message)` returns `true` arrives within `timeout` ms, the connection counts as dead and `connect` reconnects. Pongs don't reach `readable`.                                                                                                                                                                                                                                                   |
-| `WebSocket`     | `globalThis.WebSocket`          | The class to construct, such as the ws package's in older Node or a fake in tests.                                                                                                                                                                                                                                                                                                                                                                                                                              |
+By default, these close codes are final, because reconnecting won't change the server's answer:
 
-By default, close codes 1000 (normal), 1002 (protocol error), 1003 (unsupported data), 1007 (invalid data), 1008 (policy violation), 1009 (message too big), and 1010 (missing extension) are final, because reconnecting won't change the server's answer. Every other code reconnects, including 1001 (going away), 1005 (no code), 1006 (dropped), 1011 to 1014 (server errors and restarts), and the 4000 to 4999 range.
->>>>>>> origin/main
+- 1000, normal closure
+- 1002, protocol error
+- 1003, unsupported data
+- 1007, invalid data
+- 1008, policy violation
+- 1009, message too big
+- 1010, missing extension
+
+Every other code reconnects, including these:
+
+- 1001, going away
+- 1005, no code
+- 1006, dropped connection
+- 1011 to 1014, server errors and restarts
+- 4000 to 4999, the range for applications
 
 ### Closing
 
 - `writable.close()` waits for queued writes, closes the socket with 1000, and ends `readable` once the close completes.
 - `readable.cancel()`, `writable.abort()`, and `signal` close the socket with 1000 and fail the other stream.
-<<<<<<< HEAD
-- `[Symbol.asyncDispose]()` does what aborting `signal` does, failing both streams with an `AbortError` `DOMException`. It works with `await using socket = WebSockets.connect(url)`, even while a stream is locked. It exists only where the runtime has `Symbol.asyncDispose`, and TypeScript needs `esnext.disposable` in `lib`. `fromSocket`'s result has it too.
-- Without `Symbol.asyncDispose` (e.g. Safari 26), abort `signal` instead. Unlike `writable.close()`, it works while a stream is locked.
-- A final close with 1000, 1001, or 1005 ends `readable`. Any other final close fails it with a `CloseError`. `writable` fails with the `CloseError` in both cases.
-
-### Messages can be lost during a drop
-
-WebSockets have no acknowledgements. When a connection drops, messages the server sent after the last one you received are lost, and so are writes the old socket accepted but never delivered. Writes are queued only once the socket is closing or closed, and a browser can take seconds to notice a dead connection.
-
-While disconnected, `writer.write()` resolves once the message is queued. If the streams fail before the next connection opens, queued messages are discarded.
-
-If you can't lose messages, number them. In `open`, resend unconfirmed writes, then ask the server to replay what you missed.
-
-### Backpressure
-
-Writes wait while `bufferedAmount` is above `highWaterMark`. `connect` checks again after 1 ms, then backs off to every 32 ms.
-=======
-- `[Symbol.asyncDispose]()` closes the socket with 1000, stops reconnecting, and fails both streams with an `AbortError` `DOMException`. Apart from that, it does what aborting `signal` does. With `await using socket = WebSockets.connect(url)`, the connection closes when the scope ends, even while a reader or writer holds a stream's lock. It exists only where the runtime has `Symbol.asyncDispose`, and TypeScript sees it only when your `lib` includes `esnext.disposable`. `fromSocket`'s result has it too.
-- In a runtime without `Symbol.asyncDispose` (such as Safari 26), pass a `signal` and abort it to tear the connection down. It does what `[Symbol.asyncDispose]()` does and also works while a reader or writer holds a lock, which `writable.close()` doesn't.
+- `[Symbol.asyncDispose]()` does what aborting `signal` does. It closes the socket with 1000, stops reconnecting, and fails both streams with an `AbortError` `DOMException`. It works with `await using socket = WebSockets.connect(url)`, even while a stream is locked. It exists only where the runtime has `Symbol.asyncDispose`. TypeScript sees it only when your `lib` includes `esnext.disposable`. `fromSocket`'s result has it too.
+- In Safari 26 and other runtimes without `Symbol.asyncDispose`, pass a `signal` and abort it instead. Unlike `writable.close()`, it works while a stream is locked.
 - A final close with 1000, 1001, or 1005 ends `readable`. Any other final close fails it with a `CloseError` that stores `code` and `reason`. `writable` fails with the `CloseError` in both cases.
 
 ### Messages can be lost during a drop
 
-A WebSocket has no acknowledgements. When a connection drops, messages the server sent after the last one you received are gone, and so are writes the old socket accepted (`send()` returned) but never delivered. A write made while the socket is closing or closed is queued for the next connection, but the browser can take seconds to notice a dead connection. While disconnected, `writer.write()` resolves once the message is queued. If the streams fail before the next connection opens, queued messages are discarded. If you can't lose messages, number them. In `open`, resend the writes the server hasn't confirmed, and ask the server to replay what you missed, for example with a resubscribe or a "since sequence N" request.
+WebSockets have no acknowledgements. When a connection drops, you lose the messages the server sent after the last one you received. You also lose writes that the old socket accepted with `send()` but never delivered. Writes are queued for the next connection only once the socket is closing or closed. A browser can take seconds to notice a dead connection.
+
+While disconnected, `writer.write()` resolves once the message is queued. If the streams fail before the next connection opens, queued messages are discarded.
+
+If you can't lose messages, number them. In `open`, resend unconfirmed writes. Then ask the server to replay what you missed, for example with a resubscribe or a "since sequence N" request.
 
 ### Backpressure
 
-Writes wait while `bufferedAmount` is above `highWaterMark`. `connect` checks it again after 1 ms, then backs off to every 32 ms. A Cloudflare Workers `WebSocket` has no `bufferedAmount`, so on that socket each write is sent at once.
->>>>>>> origin/main
+Writes wait while `bufferedAmount` is above `highWaterMark`. `connect` checks again after 1 ms, then backs off to every 32 ms. Because Cloudflare Workers sockets have no `bufferedAmount`, `connect` sends each write on them at once.
 
 Browsers can't pause reading from a WebSocket, so `readable` queues every message. Set `maxBuffered` to fail with `MaxBufferedError` instead of running out of memory when the reader falls behind.
 
@@ -151,31 +134,23 @@ for await (const { readable, writable } of Streams.toAsyncIterable(connections))
 
 - A pair is enqueued once its socket is open and `open` has finished.
 - When the socket closes, the pair's `readable` delivers the messages it holds and then ends. If the close code is 1000, 1001, or 1005, or you closed the pair, `readable` closes. Otherwise it fails with a `CloseError`, or with the error that ended the connection. If `maxBuffered` is exceeded, a message can't be decoded, or the stream is cancelled or aborted, the held messages are dropped.
-- A write to a pair whose socket isn't open rejects, and nothing is sent. Nothing is queued between connections.
+- If a pair's socket isn't open, a write to it rejects without sending anything. Nothing is queued between connections.
 - Closing a pair's `writable` or cancelling its `readable` closes the socket with 1000 and ends the stream of pairs.
 - When `reconnectIf` returns false, the stream ends if the close code is 1000, 1001, or 1005, and fails with a `CloseError` for any other code. It fails with the last error when `attempts` runs out, when `reconnectIf` throws, or when an error stops reconnecting, such as `MaxBufferedError`.
 - Cancelling the stream closes the socket with 1000. Aborting `signal` does the same and also errors the stream with `signal.reason`.
 
 ## `fromSocket(socket, options)`
 
-<<<<<<< HEAD
-Returns `{ readable, writable }` for a socket you already have. It never reconnects. It sets `binaryType` to `'arraybuffer'`, and writes wait until a connecting socket opens. Options: `signal`, `highWaterMark`, and `maxBuffered`, as above.
+Returns `{ readable, writable }` for a socket you already have. It never reconnects. It sets `binaryType` to `'arraybuffer'`, and writes wait until a connecting socket opens. Options: `signal`, `highWaterMark`, `maxBuffered`, and `heartbeat`, as above.
+
+With `heartbeat`, pings start when the socket opens. Because `fromSocket` can't reconnect, a missed reply closes the socket with 1000 and fails both streams with a `TimeoutError` `DOMException`.
 
 `readable` ends when the socket closes with 1000, 1001, or 1005, and fails with a `CloseError` for other codes. `writable.close()` closes the socket with 1000 without waiting for the close handshake. `readable.cancel()`, `writable.abort()`, `signal`, and `[Symbol.asyncDispose]()` close it with 1000 and fail both streams.
-=======
-Returns `{ readable, writable }` for a socket you already have. It never reconnects. It sets `binaryType` to `'arraybuffer'`, and writes wait until a connecting socket opens. Options: `signal`, `highWaterMark`, `maxBuffered`, and `heartbeat`, as above. With `heartbeat`, pings start when the socket opens, and a missed reply closes the socket with 1000 and fails both streams with a `TimeoutError` `DOMException`, because `fromSocket` can't reconnect. `readable` ends when the socket closes with 1000, 1001, or 1005 and fails with a `CloseError` for other codes. `writable.close()` closes the socket with 1000 without waiting for the close handshake. `readable.cancel()`, `writable.abort()`, `signal`, and `[Symbol.asyncDispose]()` close it with 1000 and fail both streams.
->>>>>>> origin/main
 
 ## Errors
 
 `connect` throws these when you call it:
 
-<<<<<<< HEAD
-| Error | When |
-| --- | --- |
-| `TypeError` | No `WebSocket` class was found. |
-| `RangeError` | An option is out of range. |
-=======
 | Error        | When                            |
 | ------------ | ------------------------------- |
 | `TypeError`  | No `WebSocket` class was found. |
@@ -183,38 +158,17 @@ Returns `{ readable, writable }` for a socket you already have. It never reconne
 
 These fail the streams:
 
-| Error                               | When                                                                                                                                                                    |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `WebSockets.CloseError`             | The connection closed permanently. `code` and `reason` store the close event's values.                                                                                  |
-| `WebSockets.MaxBufferedError`       | Received messages exceeded `maxBuffered`, stored in `maxBuffered`.                                                                                                      |
-| `TimeoutError` (`DOMException`)     | `attempts` is used up, and the last attempt timed out while opening or while waiting for a heartbeat reply. From `fromSocket`, a heartbeat reply didn't arrive in time. |
-| The `WebSocket` constructor's error | `url` is a string or `URL` that the constructor rejects, such as `'ftp://x'`, which throws a `SyntaxError`. It isn't retried.                                           |
-
-`writer.write()` rejects with a `TypeError` for a value that isn't a string or a `Uint8Array`. The `send` passed to `open` throws an `InvalidStateError` `DOMException` once the connection closes.
->>>>>>> origin/main
-
-These fail the streams:
-
-| Error | When |
-| --- | --- |
-| `WebSockets.CloseError` | The connection closed permanently. Has the close event's `code` and `reason`. |
-| `WebSockets.MaxBufferedError` | Received messages exceeded `maxBuffered`, which it stores. |
-| `TimeoutError` (`DOMException`) | `attempts` is used up, and the last attempt timed out while opening or waiting for a heartbeat reply. |
-| The `WebSocket` constructor's error | The constructor rejected a string or `URL` `url`, e.g. `'ftp://x'` throws a `SyntaxError`. It isn't retried. |
+| Error                               | When                                                                                                                                                              |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `WebSockets.CloseError`             | The connection closed permanently. Has the close event's `code` and `reason`.                                                                                     |
+| `WebSockets.MaxBufferedError`       | Received messages exceeded `maxBuffered`, which it stores.                                                                                                        |
+| `TimeoutError` (`DOMException`)     | `attempts` is used up, and the last attempt timed out while opening or waiting for a heartbeat reply. From `fromSocket`, a heartbeat reply didn't arrive in time. |
+| The `WebSocket` constructor's error | The constructor rejected a string or `URL` `url`, e.g. `'ftp://x'` throws a `SyntaxError`. It isn't retried.                                                      |
 
 `writer.write()` rejects with a `TypeError` for a value that isn't a string or `Uint8Array`. The `send` passed to `open` throws an `InvalidStateError` `DOMException` once the connection closes.
 
 ## Types
 
-<<<<<<< HEAD
-| Type | Description |
-| --- | --- |
-| `WebSockets.Duplex` | The `{ readable, writable }` object that `connect` and `fromSocket` return, with `[Symbol.asyncDispose]` where the runtime has it. |
-| `WebSockets.Message` | A received message: text as a `string`, binary data as a `Uint8Array`. |
-| `WebSockets.Socket` | The part of the platform `WebSocket` this package uses. Any object with this shape works. |
-| `WebSockets.Delay` | The `delay` option, `Timers.Delay` from [@portable/timers](https://portablejs.com/packages/timers). |
-| `WebSockets.Backoff` | `{ initial, max, factor?, jitter? }`, exponential backoff for `delay`. |
-=======
 | Type                 | Description                                                                                                                                                           |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `WebSockets.Duplex`  | `{ readable, writable }`: what `connect` and `fromSocket` return, and each pair that `connections` enqueues. It has `[Symbol.asyncDispose]` where the runtime has it. |
@@ -222,19 +176,18 @@ These fail the streams:
 | `WebSockets.Socket`  | The part of the platform `WebSocket` this package uses. Any object with this shape works.                                                                             |
 | `WebSockets.Delay`   | The `delay` option, `Timers.Delay` from [@portable/timers](https://portablejs.com/packages/timers).                                                                   |
 | `WebSockets.Backoff` | `{ initial, max, factor?, jitter? }`, exponential backoff for `delay`.                                                                                                |
->>>>>>> origin/main
 
 ## Why use this over reconnecting-websocket, partysocket, and websocket-ts
 
-All three wrap a WebSocket in an `EventTarget` with `send()`. `connect` returns web streams, so you can pipe a connection through a `TransformStream` such as [@portable/jsonl](https://portablejs.com/packages/jsonl)'s `DecoderStream`.
+All three wrap a WebSocket in an `EventTarget` with `send()`. Because `connect` returns web streams, you can pipe a connection through a `TransformStream` such as [@portable/jsonl](https://portablejs.com/packages/jsonl)'s `DecoderStream`.
 
 - Queued writes wait for `open`, so authentication or a resubscribe comes first. reconnecting-websocket and partysocket send their queue before your `open` handler runs.
 - The queue is bounded and applies backpressure. reconnecting-websocket and partysocket queue without a limit by default and drop messages past `maxEnqueuedMessages`. websocket-ts drops them.
 - Writes wait while `bufferedAmount` is high. None of the three check it.
 - `heartbeat` replaces a connection that stopped answering. reconnecting-websocket has no heartbeat ([#98](https://github.com/pladaria/reconnecting-websocket/issues/98)).
-- Close codes such as 1008 are final by default, so a rejected client doesn't reconnect in a loop.
-- A URL function that throws counts as a failed attempt. websocket-ts stopped reconnecting permanently.
-- Closing a ws client that is still connecting doesn't crash Node ([#197](https://github.com/pladaria/reconnecting-websocket/issues/197)).
+- Close codes such as 1008 are final by default, which stops a rejected client from reconnecting in a loop.
+- If the URL function throws, the attempt counts as failed. websocket-ts stopped reconnecting permanently.
+- Node doesn't crash when you close a ws client that is still connecting ([#197](https://github.com/pladaria/reconnecting-websocket/issues/197)).
 - On Node 24, `connect` runs within 5% of a bare `WebSocket` and about 10% faster than reconnecting-websocket. `fromSocket` runs within 5% of ws listeners.
 
 <!-- bench:start -->

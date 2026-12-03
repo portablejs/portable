@@ -11,10 +11,10 @@ export declare namespace encode {
      */
     binary?: boolean | undefined;
     /**
-     * Longest output line, counting the `=` of a soft line break but not the CRLF. Longer lines
-     * are broken with soft line breaks (`=` followed by CRLF). An integer of at least 4, or
-     * `false` for no soft line breaks. `encode` and `EncoderStream` throw a `RangeError` for any
-     * other value. @default 76
+     * Longest output line, counting the `=` of a soft line break but not the CRLF. The encoder
+     * breaks longer lines with soft line breaks, which are an `=` followed by CRLF. Pass an integer
+     * of at least 4, or `false` for no soft line breaks. `encode` and `EncoderStream` throw a
+     * `RangeError` for any other value. @default 76
      */
     lineLength?: number | false | undefined;
   };

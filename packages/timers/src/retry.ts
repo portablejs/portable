@@ -25,10 +25,10 @@ export declare namespace retry {
       | ((error: unknown, retry: { attempt: number }) => boolean | PromiseLike<boolean>)
       | undefined;
     /**
-     * Called before each retry's wait, after `retryIf` returns `true`, with the error and
-     * `{ attempt, delay }`: the number of the attempt that threw it, and the wait in ms. Use it to
-     * log retries. If `onRetry` returns a promise, `retry` awaits it before the wait starts. If
-     * `onRetry` throws, `retry` rejects with that error.
+     * Called with the error and `{ attempt, delay }` before each retry's wait, after `retryIf`
+     * returns `true`. `attempt` is the number of the attempt that threw the error. `delay` is the
+     * wait in ms. Use it to log retries. If `onRetry` returns a promise, `retry` awaits it before
+     * the wait starts. If `onRetry` throws, `retry` rejects with that error.
      */
     onRetry?: ((error: unknown, retry: retry.Retry) => void | PromiseLike<void>) | undefined;
     /**

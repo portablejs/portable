@@ -23,11 +23,7 @@ Ip.reverseName('192.0.2.1'); // '1.2.0.192.in-addr.arpa'
 
 ## API
 
-<<<<<<< HEAD
-Every function that takes an address accepts an `Address` or a string, which it parses with `parse`. An `Address` object isn't validated, so build it with `parse` or `fromBytes`.
-=======
-Every function that takes an address accepts an `Address` or a string, which it parses with `parse`. The functions don't validate an `Address` object, so build one with `parse` or `fromBytes`, which check the length.
->>>>>>> origin/main
+Functions that take an address accept an `Address` or a string, which they parse with `parse`. They don't validate an `Address` object. Build one with `parse` or `fromBytes`, which check the length.
 
 ```ts
 type Address =
@@ -55,33 +51,21 @@ type Cidr = { address: Address; prefix: number };
 
 ### Strict parsing
 
-<<<<<<< HEAD
-`parse` accepts IPv4 only as four decimal numbers from 0 to 255 without leading zeros. It throws `InvalidInputError` for octal (`0177.0.0.1`), hex (`0x7f.1`), integer (`2130706433`), and short (`127.1`) forms, because programs disagree on what they mean. Treat a parse error as a refusal.
+`parse` accepts IPv4 only as four decimal numbers from 0 to 255 without leading zeros. Other parsers disagree on the other spellings. `inet_aton` reads `0177.0.0.1` as octal for 127.0.0.1, `0x7f.1` as hex, `2130706433` as an integer, and `127.1` as two parts. Some parsers read `0177` as decimal 177 instead, or reject it. CVE-2023-42282 and CVE-2024-29415 let `127.1` and `0x7f.1` pass ip's public-address check because the check read them one way and the network stack read them another. `parse` throws `InvalidInputError` for those spellings. Treat a parse error as a refusal.
 
-`URL` converts those forms to dotted decimal, so `new URL('http://0x7f.1/').hostname` is `'127.0.0.1'`. Parse the `hostname` of a `URL` without the IPv6 brackets, rather than the raw text:
-=======
-`parse` accepts IPv4 only as four decimal numbers from 0 to 255 without leading zeros. `inet_aton` reads `0177.0.0.1` as octal (127.0.0.1), `0x7f.1` as hex, `2130706433` as an integer, and `127.1` as two parts, while other parsers read `0177` as decimal 177 or reject it. CVE-2023-42282 and CVE-2024-29415 let `127.1` and `0x7f.1` pass ip's public-address check because the check read them one way and the network stack read them another. `parse` throws `InvalidInputError` for those spellings, so treat a parse error as a refusal.
-
-The WHATWG `URL` parser converts those spellings to dotted decimal, so `new URL('http://0x7f.1/').hostname` is `'127.0.0.1'`. Parse the `hostname` of a `URL`, after removing the brackets around an IPv6 host, rather than the raw text:
-
-```ts
-const address = Ip.parse(url.hostname.replace(/^\[(.*)\]$/, '$1'));
-```
->>>>>>> origin/main
+The WHATWG `URL` parser converts those spellings to dotted decimal. For example, `new URL('http://0x7f.1/').hostname` is `'127.0.0.1'`. Parse the `hostname` of a `URL` rather than the raw text, after you remove the brackets around an IPv6 host:
 
 ```ts
 const address = Ip.parse(url.hostname.replace(/^\[(.*)\]$/, '$1'));
 ```
 
-IPv6 addresses follow RFC 4291. The dotted IPv4 part can't have leading zeros either, and a zone may contain only letters, digits, `.`, `_`, `~`, and `-`.
+IPv6 addresses follow RFC 4291. The dotted IPv4 part can't have leading zeros either. A zone may contain only letters, digits, `.`, `_`, `~`, and `-`.
 
 ### Ranges
 
 `range` returns a block name from the IANA Special-Purpose Address Registries. To refuse internal destinations, allow only `'unicast'`. Call `unmap` first, because `range('::ffff:127.0.0.1')` is `'ipv4Mapped'`, not `'loopback'`.
 
-`range` doesn't resolve host names, so a URL with a host name passes the check in the example above. Resolve the name (e.g. with [@portable/dns](https://portablejs.com/packages/dns)), check every address, and connect to a checked address so a second lookup can't return a different one.
-
-`range` classifies an address, not a host name. A URL with a host name passes the check in the example above, even when the name resolves to `127.0.0.1`. Resolve the name (for example with [@portable/dns](https://portablejs.com/packages/dns)), check every address it returns, and connect to an address you checked, so a second lookup can't return a different one.
+`range` classifies an address, not a host name. The check in the example above passes a URL with a host name, even when the name resolves to `127.0.0.1`. Resolve the name with a resolver such as [@portable/dns](https://portablejs.com/packages/dns), and check every address it returns. Then connect to an address you checked, so that a second lookup can't return a different one.
 
 | Range                             | IPv4                                                | IPv6                                          |
 | --------------------------------- | --------------------------------------------------- | --------------------------------------------- |
@@ -119,9 +103,9 @@ When blocks overlap, `range` returns the most specific one: `2001:2::1` is `benc
 
 ### IPv4-mapped addresses
 
-A dual-stack socket reports an IPv4 client as `::ffff:192.0.2.1`. `contains` treats both forms as one address, like Node's `BlockList`: `Ip.contains('127.0.0.0/8', '::ffff:7f00:1')` is `true`. `compare`, `range`, and `reverseName` don't, so call `unmap` first.
+Dual-stack sockets report an IPv4 client as `::ffff:192.0.2.1`. Like Node's `BlockList`, `contains` treats both forms as one address. For example, `Ip.contains('127.0.0.0/8', '::ffff:7f00:1')` is `true`. Call `unmap` before `compare`, `range`, and `reverseName`, which treat the forms as different addresses.
 
-`format` writes mapped addresses as `::ffff:192.0.2.1` (RFC 5952 section 5).
+`format` writes mapped addresses as `::ffff:192.0.2.1`, as RFC 5952 section 5 recommends.
 
 `::192.0.2.1` is a deprecated IPv4-compatible address, not a mapped one. Its range is `'reserved'`.
 
@@ -135,33 +119,23 @@ A dual-stack socket reports an IPv4 client as `::ffff:192.0.2.1`. `contains` tre
 
 ## Why use this over ip or ipaddr.js
 
-ip's `isPublic` and `isPrivate` misread octal, hex, and short IPv4 forms (CVE-2023-42282 and CVE-2024-29415). ip is unmaintained and needs `Buffer` and `os`. ipaddr.js also accepts those forms by default.
+ip's `isPublic` and `isPrivate` misread octal, hex, and short IPv4 forms, as CVE-2023-42282 and CVE-2024-29415 report. ip is unmaintained and needs `Buffer` and `os`. ipaddr.js also accepts those forms by default.
 
-<<<<<<< HEAD
-- Parsing is about 12× faster than ipaddr.js and 2.3× faster than Node's `net.isIP`, which only validates.
-- Parsing and checking an address against a CIDR block is 11× faster than ipaddr.js and 1.5× faster than Node's `BlockList.check`.
+- Parsing eight mixed addresses took about 1.3 µs. That is 12× faster than ipaddr.js and 2.3× faster than Node's `net.isIP`, which only validates.
+- Parsing an address and checking it against a CIDR block was 11× faster than ipaddr.js and 1.5× faster than Node's `BlockList.check`.
 - `contains` returns `false` for an address of the other IP version, unless the block covers its IPv4-mapped form, as `::/0` does. ipaddr.js's `match` throws.
-- ipaddr.js reports `100:0:0:1::/64` and unnamed IPv6 addresses outside `2000::/3`, such as `4000::1`, as `unicast`. ip's `isPrivate` misses `198.18.0.0/15`.
-- ipaddr.js reads `::ffff:0177.0.0.1` as `177.0.0.1` and `0177.0.0.1` as `127.0.0.1`. `parse` rejects both.
-- There is no subnet arithmetic, such as broadcast addresses, masks, or merging blocks, as in ip and ipaddr.js.
-- `parseCidr` clears the host bits, so `192.168.1.134/26` formats as `192.168.1.128/26`. ipaddr.js keeps the address as written.
+- `range` names come from the IANA registries.
+- ipaddr.js reports `100:0:0:1::/64` and `4000::1` as `unicast`, along with every other unnamed IPv6 address outside `2000::/3`.
+- ip's `isPrivate` misses `198.18.0.0/15`.
+- `parse` rejects leading zeros in the IPv4 part of an IPv6 address.
+- ipaddr.js reads `::ffff:0177.0.0.1` as `177.0.0.1`, and `0177.0.0.1` as `127.0.0.1`.
+- There is no subnet arithmetic. ip and ipaddr.js compute broadcast and last addresses and masks from prefix lengths, and merge or exclude blocks.
+- `parseCidr` clears the host bits: `192.168.1.134/26` formats as `192.168.1.128/26`. ipaddr.js keeps the address as written.
 - `parseCidr` throws for a zone, such as `fe80::1%eth0/64`. ipaddr.js accepts it.
 - `unmap` returns an address that isn't IPv4-mapped unchanged. ipaddr.js's `toIPv4Address` throws.
-- `format` writes `::ffff:192.0.2.1` where ip and ipaddr.js write `::ffff:c000:201`, and `::c000:201` where Node's `inet_ntop` writes `::192.0.2.1`.
+- `format` writes `::ffff:192.0.2.1` where ip and ipaddr.js write `::ffff:c000:201`.
+- `format` writes `::c000:201` where Node's `inet_ntop` writes `::192.0.2.1`.
 - `parse` rejects a zone that contains `:`. Node's `isIP` accepts it.
-=======
-- Parsing eight mixed addresses took about 1.3 µs, 12 times faster than ipaddr.js and 2.3 times faster than Node's `net.isIP`, which only validates.
-- Parsing an address and checking it against a CIDR block was 11 times faster than ipaddr.js and 1.5 times faster than Node's `BlockList.check`.
-- `contains` returns `false` when the address is of the other IP version, unless the block covers the address's IPv4-mapped form, as `::/0` does. ipaddr.js's `match` throws.
-- `range` names come from the IANA registries. ipaddr.js reports `100:0:0:1::/64` and every IPv6 address outside `2000::/3` that it doesn't name, such as `4000::1`, as `unicast`, and ip's `isPrivate` misses `198.18.0.0/15`.
-- The IPv4 part of an IPv6 address can't have leading zeros. ipaddr.js reads `::ffff:0177.0.0.1` as `177.0.0.1` and `0177.0.0.1` as `127.0.0.1`.
-- ip and ipaddr.js do subnet arithmetic, such as broadcast and last addresses, masks from prefix lengths, and merging or excluding blocks. This package doesn't.
-- ipaddr.js keeps a CIDR block's address as written, and `parseCidr` clears the host bits, so `192.168.1.134/26` formats as `192.168.1.128/26`.
-- ipaddr.js accepts a zone in a CIDR block, such as `fe80::1%eth0/64`, and `parseCidr` throws for it.
-- ipaddr.js's `toIPv4Address` throws for an address that isn't IPv4-mapped, and `unmap` returns it unchanged.
-- ipaddr.js and ip write `::ffff:c000:201` where `format` writes `::ffff:192.0.2.1`, and Node's `inet_ntop` writes `::192.0.2.1` where `format` writes `::c000:201`.
-- Node's `isIP` accepts a zone that contains `:`, and `parse` rejects it.
->>>>>>> origin/main
 
 <!-- bench:start -->
 <table>

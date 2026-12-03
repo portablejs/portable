@@ -36,12 +36,12 @@ export declare namespace connect {
      */
     open?: ((context: Context) => void | PromiseLike<void>) | undefined;
     /**
-     * Called when the connection closes without the client calling `close`, with the close and
-     * `{ attempt }`, the number of failures in a row including this one. It returns whether
-     * `connect` reconnects. By default, codes
-     * 1000, 1002, 1003, 1007, 1008, 1009, and 1010 are final and every other code reconnects. If it
-     * throws, both streams fail with that error. `connect` doesn't call it after a timeout, a missed
-     * heartbeat reply, or an `open` that throws, and retries those until `attempts` runs out.
+     * Decides whether `connect` reconnects after the connection closes without a call to `close`.
+     * It receives the close and `{ attempt }`, the number of failures in a row including this one.
+     * By default, `connect` reconnects for every code except 1000, 1002, 1003, 1007, 1008, 1009,
+     * and 1010. If it throws, both streams fail with that error. `connect` doesn't call it after a
+     * timeout, a missed heartbeat reply, or an `open` that throws. It retries those until
+     * `attempts` runs out.
      */
     reconnectIf?:
       | ((close: Close, retry: { attempt: number }) => boolean | PromiseLike<boolean>)

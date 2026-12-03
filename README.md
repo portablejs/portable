@@ -2,7 +2,7 @@
 
 Web-standard building blocks for any JavaScript runtime.
 
-The web's missing standard library: fast, lightweight, composable packages, so you can write your code once and run it in browsers, Cloudflare Workers, Node 24+, Bun, and Deno.
+Many npm packages still run only in Node or only in browsers. Portable is the web's missing standard library, with fast and lightweight packages that work together. You can write your code once and run it in browsers, Cloudflare Workers, Node 24+, Bun, and Deno.
 
 ### Examples
 
@@ -27,7 +27,7 @@ await events
   .pipeTo(transcript);
 ```
 
-Strip photo metadata (GPS, camera, dates) before uploading:
+Strip the GPS, camera, and date metadata from a photo before you upload it:
 
 ```ts
 import * as Exif from '@portable/exif';
@@ -119,25 +119,27 @@ await fetch(`/upload?width=${width}&height=${height}`, { method: 'POST', body: p
 
 ### How the packages work
 
-Every package follows the same conventions:
+Once you know one package, you know the rest, because they all follow the same conventions.
 
-- Import a package as a namespace, such as `import * as Csv from '@portable/csv'`, and call `Csv.decode` or `new Csv.DecoderStream()`.
-- Functions take and return bytes as `Uint8Array`. A Node `Buffer` works, because it is a `Uint8Array`. Functions that take text also take its bytes.
-- A streaming transform is a `TransformStream` that you pass to `pipeThrough`, like `TextDecoderStream`.
-- Every async function and stream takes a `signal`. Aborting it stops the `fetch` calls, timers, and nested streams it started, and rejects with `signal.reason`.
-- An object that stays open, such as an SMTP client, a queue, or a WebSocket, closes with `close()`, by aborting its `signal`, or both. Where the runtime has `Symbol.asyncDispose`, it works with `await using`.
-- Time options such as `now` accept a `Date` or a `Temporal.Instant`. Results use `Date`.
-- Errors extend the classes in [@portable/errors](packages/errors). `InvalidInputError` means the data is malformed. `TypeError` or `RangeError` means an argument is wrong.
+You import a package as a namespace, such as `import * as Csv from '@portable/csv'`. Then you call `Csv.decode` or `new Csv.DecoderStream()`.
+
+Functions take and return bytes as `Uint8Array`. You can pass a Node `Buffer`, because it is a `Uint8Array`. Functions that take text also take its bytes. Streaming transforms are `TransformStream` objects that you pass to `pipeThrough`, like `TextDecoderStream`.
+
+Async functions and streams take a `signal`. When you abort it, the call rejects with `signal.reason` and stops the `fetch` calls, timers, and nested streams it started. You can close an object that stays open, such as an SMTP client, a queue, or a WebSocket, with `close()` or by aborting its `signal`. Where the runtime has `Symbol.asyncDispose`, these objects also work with `await using`.
+
+Time options such as `now` accept a `Date` or a `Temporal.Instant`. Results use `Date`.
+
+Errors extend the classes in [@portable/errors](packages/errors). `InvalidInputError` means the data is malformed. `TypeError` or `RangeError` means an argument is wrong.
 
 ### Runtimes
 
-Every package runs in Chrome 116, Firefox 124, and Safari 17.4 or later. The packages don't include polyfills, so add your own for older browsers.
+All packages run in Chrome 116, Firefox 124, Safari 17.4, and later versions. If you support older browsers, add your own polyfills, because the packages don't include any.
 
 Ed25519 signatures in [@portable/web-crypto](packages/web-crypto), [@portable/dkim](packages/dkim), [@portable/arc](packages/arc), and [@portable/mail-auth](packages/mail-auth) need Chrome 137 and Firefox 129. X25519 keys in [@portable/web-crypto](packages/web-crypto) need Chrome 133 and Firefox 130.
 
-[@portable/smtp](packages/smtp) and [@portable/sockets](packages/sockets) need a TCP socket API, so they run in Workers, Node, Bun, and Deno but not in browsers.
+[@portable/smtp](packages/smtp) and [@portable/sockets](packages/sockets) need a TCP socket API. They run in Workers, Node, Bun, and Deno, but not in browsers.
 
-The tests run in Chromium, Firefox, WebKit, Node 24, Node 26, Bun, and Deno. A check of every package runs in workerd, the Cloudflare Workers runtime.
+The tests run in Chromium, Firefox, WebKit, Node 24, Node 26, Bun, and Deno. We also run a check of every package in workerd, the Cloudflare Workers runtime.
 
 ### License
 
