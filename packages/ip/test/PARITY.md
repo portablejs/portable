@@ -1,10 +1,12 @@
 # Test parity
 
-Upstream suites: [ipaddr.js `test/ipaddr.test.js`](https://github.com/whitequark/ipaddr.js/blob/main/test/ipaddr.test.js) (main branch, after 2.5.0), [ip 2.0.1 `test/api-test.js`](https://github.com/indutny/node-ip/blob/main/test/api-test.js) and [is-ip `test.js`](https://github.com/sindresorhus/is-ip/blob/main/test.js). Tests are in `ip.conformance.ts` unless noted. No fixtures are copied.
+These tables map each upstream test to our test for the same case. When a case doesn't apply, the row gives the reason.
+
+Upstream suites: [ipaddr.js `test/ipaddr.test.js`](https://github.com/whitequark/ipaddr.js/blob/main/test/ipaddr.test.js) on the main branch after 2.5.0, [ip 2.0.1 `test/api-test.js`](https://github.com/indutny/node-ip/blob/main/test/api-test.js), and [is-ip `test.js`](https://github.com/sindresorhus/is-ip/blob/main/test.js). Tests are in `ip.conformance.ts` unless noted. No fixtures are copied.
 
 The oracle tests in `ip.oracle.test.ts` run on 2,000 random addresses, each written five ways, and on 5,000 random strings. They compare `canParse` with `net.isIP`, and `parse`, `format`, `contains`, and `range` with ipaddr.js 2.5.0. They also compare `format` with `net.SocketAddress` and `contains` with `net.BlockList`.
 
-ip-cidr, cidr-tools, and ip-range-check are mostly subnet arithmetic (ranges, merging, excluding, expanding), which this package leaves out. Their contains cases are the same as ipaddr.js's and ip's.
+The tests of ip-cidr, cidr-tools, and ip-range-check mostly cover subnet arithmetic, such as ranges, merging, excluding, and expanding, which this package leaves out. Their contains cases are the same as ipaddr.js's and ip's.
 
 ## ipaddr.js
 
@@ -141,4 +143,4 @@ ip-cidr, cidr-tools, and ip-range-check are mostly subnet arithmetic (ranges, me
 
 ## Benchmarks
 
-ipaddr.js and ip have no benchmarks. `ip.bench.ts` compares parsing with ipaddr.js and `net.isIP`, and parsing plus a CIDR check with ipaddr.js and `net.BlockList`, and fails if any of them is more than 25% faster.
+ipaddr.js and ip have no benchmarks. `ip.bench.ts` times parsing against ipaddr.js and `net.isIP`, and parsing plus a CIDR check against ipaddr.js and `net.BlockList`. It fails if any of them is more than 25% faster.

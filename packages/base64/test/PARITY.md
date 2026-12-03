@@ -1,8 +1,10 @@
 # Test parity
 
-Upstream suites: [libbase64 1.4.1](https://github.com/nodemailer/libbase64/tree/master/test) (`libbase64-test.ts`, `libbase64-property-test.ts`, `package/`), [base64-js 1.5.1](https://github.com/beatgammit/base64-js/tree/master/test) and [js-base64 3.9.4](https://github.com/dankogai/js-base64/tree/main/test). `fixtures/alice.txt` is the public-domain text of _Alice's Adventures in Wonderland_, copied from libbase64 (MIT, Andris Reinman).
+These tables map each upstream test to our test for the same case. When a case doesn't apply, the row gives the reason. The package is designed fresh, so we map tests by the case they cover, not by API.
 
-The package is designed fresh, so tests are mapped by the case they cover, not by API. Test names below are `file > describe > test`, with `base64` for `base64.conformance.ts`, `libbase64` for `libbase64.conformance.ts`, and so on.
+Upstream suites: [libbase64 1.4.1](https://github.com/nodemailer/libbase64/tree/master/test), [base64-js 1.5.1](https://github.com/beatgammit/base64-js/tree/master/test), and [js-base64 3.9.4](https://github.com/dankogai/js-base64/tree/main/test). The libbase64 suite has `libbase64-test.ts`, `libbase64-property-test.ts`, and `package/`. `fixtures/alice.txt` is the public-domain text of _Alice's Adventures in Wonderland_, copied from libbase64 under its MIT license (Andris Reinman).
+
+Test names below are `file > describe > test`, with `base64` for `base64.conformance.ts`, `libbase64` for `libbase64.conformance.ts`, and so on.
 
 ## API mapping
 
@@ -63,7 +65,7 @@ The package is designed fresh, so tests are mapped by the case they cover, not b
 
 ## libbase64: `libbase64-property-test.ts`
 
-fast-check is replaced by loops over seeded random inputs of the same shapes (`randomBytes`, `randomChunkSizes`, `encodedLike` in `utils.ts`), and the reference encoder, decoder, and wrapper are ported into `utils.ts`.
+We replace fast-check with loops over seeded random inputs of the same shapes, built by `randomBytes`, `randomChunkSizes`, and `encodedLike` in `utils.ts`. The reference encoder, decoder, and wrapper are ported into `utils.ts` too.
 
 | Upstream test                                                                               | Covered by                                                                                  | Notes                                                                               |
 | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
@@ -81,7 +83,7 @@ fast-check is replaced by loops over seeded random inputs of the same shapes (`r
 
 ## libbase64: `package/package-test.ts` and `package/types-consumer-test.ts`
 
-These check libbase64's dual CommonJS and ES module build, its `exports` map, `npm pack` contents, and type-checking consumers under several `moduleResolution` settings. They don't apply: the package is ES modules only and zile builds it. The planned `environments/` checks in `docs/architecture.md` will cover packaging for every package.
+These check libbase64's dual CommonJS and ES module build, its `exports` map, `npm pack` contents, and type-checking consumers under several `moduleResolution` settings. They don't apply, because the package is ES modules only and zile builds it. The planned `environments/` checks in `docs/architecture.md` will cover packaging for every package.
 
 ## base64-js
 
@@ -117,7 +119,7 @@ base64-js's `bench/bench.js` and `bench/basic.js` time 1 MB encode, decode, and 
 
 ## Known upstream issues
 
-libbase64 has no issue tracker, so its rows come from its changelog. Each row has a test in `base64.conformance.ts` under `known upstream issues` unless it says otherwise.
+libbase64 has no issue tracker, so its rows come from its changelog. Unless a row says otherwise, its test is in `base64.conformance.ts` under `known upstream issues`.
 
 | Issue                    | What went wrong upstream                                                                                                           | Ours                                                                                                                                                 |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -139,4 +141,4 @@ libbase64 has no issue tracker, so its rows come from its changelog. Each row ha
 | libbase64 1.4.1          | `decode` read the low byte of characters above U+00FF, so `Ł` decoded as `A`.                                                      | libbase64 > decode > skips characters outside Latin-1 in 'mime' mode.                                                                                |
 | libbase64 (all versions) | `Decoder` skips `-` and `_`, but `decode` reads them as base64url digits, so the stream and the function disagree.                 | `'mime'` mode reads both alphabets in `decode` and `DecoderStream`. The oracle test removes `-` and `_` before comparing with libbase64's `Decoder`. |
 
-The oracle tests use libbase64 1.3.3, because 1.4.x was less than a day old when these tests were written, and `minimumReleaseAge` refused it. They avoid the inputs 1.3.3 gets wrong (8-bit and non-Latin-1 characters, and `encode` of a plain `Uint8Array`), so no upstream bug is locked in.
+The oracle tests use libbase64 1.3.3, because `minimumReleaseAge` refused 1.4.x, which was less than a day old when these tests were written. To keep from locking in an upstream bug, they avoid the inputs that 1.3.3 gets wrong. Those are 8-bit and non-Latin-1 characters, and `encode` of a plain `Uint8Array`.

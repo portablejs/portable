@@ -30,15 +30,15 @@ type Branch<chunk> = {
 };
 
 /**
- * Splits a source into `count` streams that each receive every chunk. The source is read only
- * as fast as the slowest branch allows: once a branch holds `highWaterMark` unread chunks or
- * bytes, the source isn't read until that branch reads. Cancelling a branch removes it, and
- * the source is cancelled only when every branch is cancelled, with the last branch's reason.
- * An error in the source errors every branch. Aborting `signal` errors every branch with its
- * reason and cancels the source.
+ * Splits a source into `count` streams that each receive every chunk. The source is read only as
+ * fast as the slowest branch allows. Once a branch holds `highWaterMark` unread chunks or bytes,
+ * the source isn't read until that branch reads. Cancelling a branch removes it. The source is
+ * cancelled only when every branch is cancelled, with the last branch's reason. An error in the
+ * source errors every branch. Aborting `signal` errors every branch with its reason and cancels the
+ * source.
  *
- * Branches receive the same chunk objects, as with `ReadableStream.prototype.tee()`, so copy a
- * chunk (`chunk.slice()`) before you change it in one branch.
+ * Branches receive the same chunk objects, as with `ReadableStream.prototype.tee()`. To change a
+ * chunk in one branch, copy it first with `chunk.slice()`.
  *
  * @example
  * ```ts

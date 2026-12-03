@@ -1,12 +1,14 @@
 # Test parity
 
-@portable/exif replaces [exif-parser 0.1.12](https://github.com/bwindels/exif-parser). Its suite is small, so the cases also come from [exif-reader 2.0.3](https://github.com/devongovett/exif-reader) and the EXIF parts of [exifr 7.1.3](https://github.com/MikeKovarik/exifr). All three are MIT licensed.
+These tables map each upstream test to our test for the same case. When a case doesn't apply, the row gives the reason.
+
+@portable/exif replaces [exif-parser 0.1.12](https://github.com/bwindels/exif-parser). Its suite is small, so we also took cases from [exif-reader 2.0.3](https://github.com/devongovett/exif-reader) and the EXIF parts of [exifr 7.1.3](https://github.com/MikeKovarik/exifr). All three are MIT licensed.
 
 Fixtures:
 
 - `starfish.jpg`, `test.jpg`: exif-parser (MIT, Bruno Windels, and Daniel Leinich).
 - `*.exif`: exif-reader (MIT, Devon Govett, and others).
-- Everything else: exifr's `test/fixtures` (MIT, Mike Kovařík). `orientation-f*t.jpg` were `orientation/f*t.jpg`. `heic-iphone7-head.heic` and `heic-single-head.heic` are the first 32768 and 2048 bytes of `heic-iphone7.heic` and `heic-single.heic`. The short copies keep the repo small and test reading only the start of a file. `heic-iphone7-thumbnail.heic` is a 15 KB HEIC built from `heic-iphone7.heic`: its primary image is the 320×240 thumbnail item, with the original `colr`, `hvcC`, `ispe`, `irot`, and `pixi` properties and `Exif` item. `strip.oracle.test.ts` decodes it with libheif-js before and after `strip`.
+- Everything else: exifr's `test/fixtures` (MIT, Mike Kovařík). `orientation-f*t.jpg` were `orientation/f*t.jpg`. `heic-iphone7-head.heic` and `heic-single-head.heic` are the first 32768 and 2048 bytes of `heic-iphone7.heic` and `heic-single.heic`. The short copies keep the repo small and test reading only the start of a file. `heic-iphone7-thumbnail.heic` is a 15 KB HEIC built from `heic-iphone7.heic`. Its primary image is the 320×240 thumbnail item, with the original `colr`, `hvcC`, `ispe`, `irot`, and `pixi` properties and `Exif` item. `strip.oracle.test.ts` decodes it with libheif-js before and after `strip`.
 
 Test names below are `describe > test` in `parse.conformance.ts`, `parseDate.conformance.ts`, or `exif.fuzz.conformance.ts`.
 
@@ -114,4 +116,6 @@ exifr parses XMP, IPTC, ICC, JFIF, PNG text chunks, and maker notes, has options
 
 ## Oracle
 
-`parse.oracle.test.ts` compares every tag, by IFD and name, with exif-parser on each JPEG fixture and on each TIFF and `.exif` fixture wrapped in a JPEG, both whole and cut to the 65,635 bytes exif-parser's README suggests. It also compares `imageSize`, the thumbnail, `DateTimeOriginal`, and `CreateDate` through `parseDate`, and the coordinates when both reference tags are present. Two exif-parser behaviors are normalized first, so the test doesn't lock them in: its Exif and interop tags share one section and are compared as one, and when it returns a tag as `undefined` because the value lies outside the data, the tag is dropped, as `parse` drops it.
+`parse.oracle.test.ts` compares every tag with exif-parser, by IFD and name. It runs on each JPEG fixture and on each TIFF and `.exif` fixture wrapped in a JPEG, both whole and cut to the 65,635 bytes that exif-parser's README suggests. It also compares `imageSize` and the thumbnail. It compares `DateTimeOriginal` and `CreateDate` through `parseDate`, and the coordinates when both reference tags are present.
+
+The test normalizes two exif-parser behaviors first, so it doesn't lock them in. exif-parser puts the Exif and interop tags in one section, so the test compares them as one. When exif-parser returns a tag as `undefined` because the value lies outside the data, the test drops the tag, as `parse` does.

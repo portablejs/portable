@@ -1,26 +1,31 @@
 # Test parity
 
+These tables map each upstream test to our test for the same case. When a case doesn't apply, the row gives the reason.
+
 Upstream suites:
 
 - mailauth 7.3.0's [`test/dkim/`](https://github.com/postalsys/mailauth/tree/master/test/dkim) and the reference signer in `test/helpers/dkim-reference.js`.
 - nodemailer 10.1's [`test/dkim/`](https://github.com/nodemailer/nodemailer/tree/master/test/dkim).
 
-`utils.ts` ports mailauth's reference signer and verifier to WebCrypto. They are written from the RFCs and share no code with the package, and the signer builds a signature from a literal tag list, so a test can sign with any tags, including invalid ones. The ported tests are in `verify.conformance.ts`, `sign.conformance.ts`, and `canonicalization.conformance.ts`, which run in Node and Chromium. `dkim.oracle.test.ts` runs in Node and checks, on two fixture messages and 60 generated ones, that:
+`utils.ts` ports mailauth's reference signer and verifier to WebCrypto. The ports are written from the RFCs and share no code with the package. The signer builds a signature from a literal tag list, so a test can sign with any tags, including invalid ones. The ported tests are in `verify.conformance.ts`, `sign.conformance.ts`, and `canonicalization.conformance.ts`, which run in Node and Chromium. `dkim.oracle.test.ts` runs in Node and checks, on two fixture messages and 60 generated ones, that:
 
 - signatures made here pass in mailauth's strict mode, for all four canonicalizations, with RSA and Ed25519 keys;
 - signatures made by mailauth (RSA and Ed25519) and by nodemailer pass here, and `h=` and `bh=` match ours;
-- after each of 12 changes to a signed message, such as folding a header, adding a body line or smuggling a line after From, mailauth's strict mode, and `verify` agree on which signatures still pass.
+- mailauth's strict mode and `verify` agree on which signatures still pass after each of 12 changes to a signed message, such as folding a header, adding a body line, or smuggling a line after From.
 
-mailauth has a lenient default mode and a `strict: true` mode that follows RFC 6376, RFC 8301, and RFC 8463. `verify` has only RFC behavior, so ported verification cases expect the strict-mode result. The result codes differ in one way throughout: mailauth gives `neutral` for problems with the key record, and `verify` gives `permerror`, as RFC 8601 section 2.7.1 describes (see "Deliberate differences").
+mailauth has a lenient default mode and a `strict: true` mode that follows RFC 6376, RFC 8301, and RFC 8463. `verify` has only RFC behavior, so the ported verification cases expect the strict-mode result. The result codes differ in one way throughout. For problems with the key record, mailauth gives `neutral` and `verify` gives `permerror`, as RFC 8601 section 2.7.1 describes. "Deliberate differences" below lists these problems.
 
-Fixtures, copied with their licenses (`mailauth.LICENSE`, MIT, Postal Systems OÜ; `nodemailer.LICENSE`, MIT-0, Andris Reinman):
+We copied these fixtures with their licenses. `mailauth.LICENSE` is MIT (Postal Systems OÜ), and `nodemailer.LICENSE` is MIT-0 (Andris Reinman).
 
-- From mailauth: `private-rsa.pem.txt`, `public-rsa.pem.txt`, `private-small.pem.txt`, `public-small.pem.txt`, `private-ed25519.pem.txt`, `public-ed25519.pem.txt` (renamed from `.pem`, because Vite refuses to serve `.pem` and `.key` files to the browser tests), `message1.eml`, and from `test/dkim/ec/fixtures/` the RFC 8463 example as `rfc8463-signed.eml`, `rfc8463-dns.json`, `rfc8463-ed25519.key.txt`, and `rfc8463-rsa.key.txt`.
+- From mailauth: `private-rsa.pem.txt`, `public-rsa.pem.txt`, `private-small.pem.txt`, `public-small.pem.txt`, `private-ed25519.pem.txt`, `public-ed25519.pem.txt`, and `message1.eml`.
+- From mailauth's `test/dkim/ec/fixtures/`: the RFC 8463 example as `rfc8463-signed.eml`, `rfc8463-dns.json`, `rfc8463-ed25519.key.txt`, and `rfc8463-rsa.key.txt`.
 - From nodemailer: `message1.eml` as `nodemailer-message1.eml`.
+
+The key files are renamed from `.pem`, because Vite refuses to serve `.pem` and `.key` files to the browser tests.
 
 ## mailauth `verify-rfc-compliance-test.js`
 
-Every case of the `cases` table is in `verify.conformance.ts` under "RFC compliance cases", with the same title. They all match the strict-mode result except these:
+`verify.conformance.ts` has every case of the `cases` table under "RFC compliance cases", with the same title. They all match the strict-mode result except these:
 
 | Upstream case                                                                     | mailauth strict                   | Here                                     | Why                                                                                      |
 | --------------------------------------------------------------------------------- | --------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------- |
@@ -120,7 +125,7 @@ The other `describe` blocks:
 
 ## Known upstream issues
 
-Each is tested where listed.
+The table lists where each issue is tested.
 
 | Issue                                                                                                                                                                   | Here                                                                                                       |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
@@ -143,7 +148,7 @@ Each is tested where listed.
 
 ## Deliberate differences
 
-- Problems with the key record give `permerror`, not `neutral`: no key, a revoked key, a key record syntax error, an unknown key version or type, a key not for email, a hash the key doesn't allow, a key type that doesn't match `a=`, `t=s` with a subdomain `i=`, and a key that doesn't import. RFC 8601 section 2.7.1 defines `permerror` as "a permanent error ... such as an absent or invalid key record", and `neutral` as a signature that couldn't be processed.
+- Problems with the key record give `permerror`, not `neutral`. These problems are no key; a revoked key; a key record syntax error; an unknown key version or type; a key not for email; a hash the key doesn't allow; a key type that doesn't match `a=`; `t=s` with a subdomain `i=`; and a key that doesn't import. RFC 8601 section 2.7.1 defines `permerror` as "a permanent error ... such as an absent or invalid key record", and `neutral` as a signature that couldn't be processed.
 - rsa-sha1 and RSA keys under 1024 bits give `policy`, in every mode. `sign` refuses both.
 - Results contain the domain, selector, and `i=` domain as A-labels.
 - `verify` has no lenient mode, and no `rejectRsaSha1`, `strict`, or `minBitLength` options. `minKeyBits` replaces `minBitLength`.

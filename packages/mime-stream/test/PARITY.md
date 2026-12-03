@@ -1,6 +1,8 @@
 # Test parity
 
-Upstream suite: [mailsplit 5.4.26 `test/`](https://github.com/zone-eu/mailsplit/tree/master/test) (@zone-eu/mailsplit, formerly `andris9/mailsplit`). The oracle tests run against @zone-eu/mailsplit 5.4.23, the newest release older than a day. Fixtures `message.eml`, `mimetorture.eml`, `original.txt`, `source1.eml`, and `source2.eml` are copied from mailsplit (MIT, Andris Reinman, and Zone Media OÜ). `form-data.eml` (2.4 MB) and `large_image.eml` (3.7 MB) are not copied. The tests that used them build an equivalent message instead.
+These tables map each mailsplit test to our test for the same case. When a case doesn't apply, the row gives the reason.
+
+Upstream suite: [mailsplit 5.4.26 `test/`](https://github.com/zone-eu/mailsplit/tree/master/test), published as @zone-eu/mailsplit and formerly at `andris9/mailsplit`. The oracle tests run against @zone-eu/mailsplit 5.4.23, the newest release older than a day. We copied the fixtures `message.eml`, `mimetorture.eml`, `original.txt`, `source1.eml`, and `source2.eml` from mailsplit, under its MIT license (Andris Reinman and Zone Media OÜ). We didn't copy `form-data.eml` and `large_image.eml`, which are 2.4 MB and 3.7 MB. The tests that used them build an equivalent message instead.
 
 Tests are in `mailsplit.conformance.ts` unless noted. `MimeStream.conformance.ts` has this package's own tests, and `mailsplit.oracle.test.ts` compares with mailsplit.
 
@@ -91,7 +93,7 @@ mailsplit's `Headers` class parses, edits, and rebuilds a header block. Here the
 
 ## rewriter-test.js and streamer-test.js
 
-`Rewriter` and `Streamer` decode the transfer encoding of chosen parts. This package leaves decoding to @portable/base64 and @portable/quoted-printable, so these tests check what a caller gets from the chunks instead.
+`Rewriter` and `Streamer` decode the transfer encoding of chosen parts. This package leaves decoding to @portable/base64 and @portable/quoted-printable. These tests check what you get from the chunks instead.
 
 | Upstream test                                              | Covered by                                                                                                  | Notes                                                                      |
 | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
@@ -104,7 +106,7 @@ mailsplit's `Headers` class parses, edits, and rebuilds a header block. Here the
 
 ## Benchmarks
 
-mailsplit's `bench/` streams messages from a local mail archive through a `PassThrough` and through `Splitter` and `Joiner`. `MimeStream.bench.ts` splits and joins 1.5 MB of mail (three fixtures inside an embedded message, and a base64 image) with this package, mailsplit, and an empty `TransformStream` for reference, and compares `splitHeaders` with mailsplit's `ignoreEmbedded` mode.
+mailsplit's `bench/` streams messages from a local mail archive through a `PassThrough` and through `Splitter` and `Joiner`. `MimeStream.bench.ts` splits and joins 1.5 MB of mail with this package, mailsplit, and an empty `TransformStream` for reference. The mail is three fixtures inside an embedded message, plus a base64 image. The benchmark also compares `splitHeaders` with mailsplit's `ignoreEmbedded` mode.
 
 ## Known upstream issues
 

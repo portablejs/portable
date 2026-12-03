@@ -4,11 +4,12 @@ import * as Streams from '@portable/streams';
 const textEncoder = new TextEncoder();
 
 /**
- * Decodes quoted-printable (RFC 2045 section 6.7) into bytes. A string is read as UTF-8.
+ * Decodes quoted-printable into bytes, as RFC 2045 section 6.7 defines it. It reads a string as
+ * UTF-8.
  *
- * Soft line breaks (`=` followed by CRLF, LF, or the end of the input) and whitespace at the end of
- * a line are removed, and `=XX` escapes with upper- or lowercase hex digits are decoded. Anything
- * else, including a malformed escape, is copied as is. Decoding never throws.
+ * It removes soft line breaks and whitespace at the end of a line. A soft line break is `=`
+ * followed by CRLF, LF, or the end of the input. It decodes `=XX` escapes with upper- or lowercase
+ * hex digits. Anything else, including a malformed escape, is copied as is. Decoding never throws.
  *
  * @example
  * ```ts

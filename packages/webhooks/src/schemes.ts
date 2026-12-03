@@ -4,11 +4,11 @@ import { fromHex, prefixed, required, seconds, toHex, unix } from './internal.js
 
 /**
  * How one sender signs webhooks, as plain functions. `verify` and `sign` do the rest the same way
- * for every scheme: HMAC-SHA256 with the `hmac` option, the length check with a
+ * for every scheme. That includes HMAC-SHA256 with the `hmac` option, the length check with a
  * constant-time compare, several secrets, and the timestamp tolerance.
  *
- * Use `standard` (the default), `stripe`, `github`, or `slack`, or write one for another sender.
- * `stripe` is a complete example. See the README.
+ * Use `standard`, which is the default, or `stripe`, `github`, or `slack`. For another sender,
+ * write your own scheme. `stripe` is a complete example. See the README.
  */
 export type Scheme = {
   /**

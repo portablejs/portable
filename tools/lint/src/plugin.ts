@@ -90,14 +90,20 @@ function writesMember(identifier: unknown): boolean {
 }
 
 /**
- * Reports `const name: Type = value`. The annotation widens the constant to `Type`, while
- * `const name = value satisfies Type` checks the value against `Type` and keeps the narrower type
- * that TypeScript infers. It allows an annotation when the wider type is the point: a `unique
- * symbol`, an exported constant, whose annotation is its public type, and an object that the
- * code later adds properties to or that refers to itself. It also allows one on a type with an
- * index signature, such as `Record<string, number>`, because the code looks up keys with any
- * string, and one on an empty collection, such as `const chunks: Uint8Array[] = []`, because
- * `[] satisfies Uint8Array[]` infers `never[]` and the first `push` fails to type-check.
+ * Reports `const name: Type = value`. The annotation widens the constant to `Type`. With
+ * `const name = value satisfies Type`, TypeScript checks the value against `Type` and keeps the
+ * narrower type it infers.
+ *
+ * The rule allows an annotation when the wider type is the point:
+ *
+ * - a `unique symbol`
+ * - an exported constant, whose annotation is its public type
+ * - an object that the code later adds properties to or that refers to itself
+ *
+ * It also allows one on a type with an index signature, such as `Record<string, number>`, because
+ * the code looks up keys with any string. On an empty collection, such as
+ * `const chunks: Uint8Array[] = []`, it allows one because `[] satisfies Uint8Array[]` infers
+ * `never[]` and the first `push` fails to type-check.
  */
 const preferSatisfies = {
   meta: {
@@ -337,6 +343,7 @@ const noPrivateSymbol = {
  * The oxlint rules that only this repo has, under the `portable` prefix. `vite.config.ts` loads
  * the plugin, so `vp check` runs the rules on every package.
  */
+
 const plugin = {
   meta: { name: 'portable' },
   rules: {

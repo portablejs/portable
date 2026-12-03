@@ -150,10 +150,10 @@ export function encodeWords(input: string | Uint8Array, options: encodeWords.Opt
 }
 
 /**
- * Decodes the RFC 2047 encoded words in a header value and leaves other text as it is. Words
- * separated only by whitespace are joined, and adjacent words in the same charset are decoded
- * together, so a character split across two words still decodes. A charset that `TextDecoder`
- * doesn't know is read as UTF-8. Malformed input never throws.
+ * Decodes the RFC 2047 encoded words in a header value and leaves other text as it is. It joins
+ * words separated only by whitespace. It decodes adjacent words in the same charset together, so a
+ * character split across two words still decodes. If `TextDecoder` doesn't know a word's charset,
+ * the word is read as UTF-8. It never throws for malformed input.
  *
  * @example
  * ```ts

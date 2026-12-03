@@ -1,12 +1,21 @@
 # Test parity
 
-Upstream suite: [ecdsa-sig-formatter 1.0.11 `spec/`](https://github.com/Brightspace/node-ecdsa-sig-formatter/tree/master/spec) (Apache-2.0). `digest`, `hmac`, `hkdf`, and `importSeed` replace hand-written WebCrypto calls rather than a library, so their cases come from the RFCs: RFC 4231 (HMAC), RFC 5869 (HKDF), RFC 8032 section 7.1 (Ed25519) and RFC 7748 sections 5.2 and 6.1 (X25519). `test/vectors.ts` holds them, parsed from the RFC text. These are also the vectors @noble/hashes' `hmac.test.ts` and `kdf.test.ts` use.
+These tables map each upstream test and RFC vector to our test for the same case. When a case doesn't apply, the row gives the reason.
 
-`fixtures/wycheproof/` holds Wycheproof's ECDSA verification vectors for P-256 with SHA-256, P-384 with SHA-384, and P-521 with SHA-512 (1,530 cases), from [C2SP/wycheproof](https://github.com/C2SP/wycheproof) (Apache-2.0, `LICENSE` alongside), with the comments and PEM keys removed.
+Upstream suite: [ecdsa-sig-formatter 1.0.11 `spec/`](https://github.com/Brightspace/node-ecdsa-sig-formatter/tree/master/spec), which is Apache-2.0 licensed. `digest`, `hmac`, `hkdf`, and `importSeed` replace hand-written WebCrypto calls rather than a library, so their cases come from the RFCs:
+
+- RFC 4231 for HMAC
+- RFC 5869 for HKDF
+- RFC 8032 section 7.1 for Ed25519
+- RFC 7748 sections 5.2 and 6.1 for X25519
+
+`test/vectors.ts` holds these vectors, parsed from the RFC text. @noble/hashes' `hmac.test.ts` and `kdf.test.ts` use the same vectors.
+
+`fixtures/wycheproof/` holds 1,530 of Wycheproof's ECDSA verification vectors, for P-256 with SHA-256, P-384 with SHA-384, and P-521 with SHA-512. They come from [C2SP/wycheproof](https://github.com/C2SP/wycheproof) with the comments and PEM keys removed. Their Apache-2.0 `LICENSE` is in the same folder.
 
 ## ecdsa-sig-formatter `spec/der-to-jose.js`
 
-Each case runs for ES256, ES384, and ES512, which are `namedCurve` `'P-256'`, `'P-384'`, and `'P-521'` here.
+We run each case for ES256, ES384, and ES512, which are `namedCurve` `'P-256'`, `'P-384'`, and `'P-521'` here.
 
 | Upstream test                                              | Covered by                                                               | Notes                                                                                         |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
@@ -41,7 +50,7 @@ Each case runs for ES256, ES384, and ES512, which are `namedCurve` `'P-256'`, `'
 
 ## ecdsa-sig-formatter `fuzz/happy.js` and `benchmarks/`
 
-`fuzz/happy.js` signs random messages with OpenSSL and checks that DER converts to JOSE and back unchanged. `round trips > <curve> signatures from crypto.subtle verify after a round trip through DER` does the same with WebCrypto signatures in every runtime, and the oracle test converts 500 node:crypto signatures per curve in each direction and compares with ecdsa-sig-formatter and @noble/curves. `web-crypto.bench.ts` covers upstream's `benchmarks/der-to-jose.js` and `jose-to-der.js`.
+`fuzz/happy.js` signs random messages with OpenSSL and checks that DER converts to JOSE and back unchanged. `round trips > <curve> signatures from crypto.subtle verify after a round trip through DER` does the same with WebCrypto signatures in every runtime. The oracle test converts 500 node:crypto signatures per curve in each direction and compares the results with ecdsa-sig-formatter and @noble/curves. `web-crypto.bench.ts` covers upstream's `benchmarks/der-to-jose.js` and `jose-to-der.js`.
 
 ## RFC vectors
 
@@ -58,11 +67,20 @@ Each case runs for ES256, ES384, and ES512, which are `namedCurve` `'P-256'`, `'
 
 ## Wycheproof
 
-`Wycheproof > <curve> with <hash>` converts every signature with `derToRawEcdsa` and verifies the result with `crypto.subtle.verify`. Every valid case must convert, convert back to the same DER, and verify. Every case flagged `BerEncodedSignature`, `InvalidEncoding`, or `MissingZero` must throw `InvalidInputError`. Every other invalid case must throw or fail to verify.
+`Wycheproof > <curve> with <hash>` converts every signature with `derToRawEcdsa` and verifies the result with `crypto.subtle.verify`. A valid case must convert, convert back to the same DER, and verify. If a case is flagged `BerEncodedSignature`, `InvalidEncoding`, or `MissingZero`, it must throw `InvalidInputError`. Any other invalid case must throw or fail to verify.
 
 ## `importPem`
 
-`importPem` replaces the PEM parsing that dkim and oauth1 each had, so its cases are theirs: a PKCS #8 and a PKCS #1 RSA private key, text that is not PEM, bad base64, and a block too short to be a key. `fixtures/pem/` holds node-oauth's RSA key pair from `tests/oauthtests.js` (MIT, Ciaran Jessup) as `rsa-pkcs1.pem.txt` and `rsa-spki.pem.txt`, the same key as PKCS #8 in `rsa-pkcs8.pem.txt` and as a PKCS #1 public key in `rsa-pkcs1-public.pem.txt` (written by `openssl rsa -RSAPublicKey_out`), and a P-256 key in SEC 1 form in `ec-sec1.pem.txt` (written by `openssl ecparam -genkey -noout`), which `importPem` rejects with `UnsupportedError`. `pem.conformance.ts` also checks CRLF line breaks, text, and a certificate before the key, Ed25519, ECDSA, and ECDH keys exported by `crypto.subtle`, the default usages, and an encrypted PEM block.
+`importPem` replaces the PEM parsing that dkim and oauth1 each had, so we took their cases. These are a PKCS #8 and a PKCS #1 RSA private key, text that is not PEM, bad base64, and a block too short to be a key.
+
+`fixtures/pem/` holds these keys:
+
+- `rsa-pkcs1.pem.txt` and `rsa-spki.pem.txt`: node-oauth's RSA key pair from `tests/oauthtests.js`, under its MIT license (Ciaran Jessup)
+- `rsa-pkcs8.pem.txt`: the same key as PKCS #8
+- `rsa-pkcs1-public.pem.txt`: the same key as a PKCS #1 public key, written by `openssl rsa -RSAPublicKey_out`
+- `ec-sec1.pem.txt`: a P-256 key in SEC 1 form, written by `openssl ecparam -genkey -noout`, which `importPem` rejects with `UnsupportedError`
+
+`pem.conformance.ts` also checks CRLF line breaks; text and a certificate before the key; Ed25519, ECDSA, and ECDH keys exported by `crypto.subtle`; the default usages; and an encrypted PEM block.
 
 ## Known upstream issues
 
@@ -77,4 +95,4 @@ Each case runs for ES256, ES384, and ES512, which are `namedCurve` `'P-256'`, `'
 
 ## Oracle tests
 
-`web-crypto.oracle.test.ts` compares `digest`, `hmac`, `hkdf`, `importSeed`, `publicKeyOf`, and the ECDSA conversions with node:crypto, @noble/hashes, @noble/curves and ecdsa-sig-formatter. `web-crypto.fuzz.oracle.test.ts` checks random raw signatures, biased toward leading zero bytes and a set top bit, against @noble/curves on P-256, P-384, and P-521: `rawToDerEcdsa` writes the same DER, and `derToRawEcdsa` accepts every mutated DER signature that @noble/curves accepts and converts it to the same raw bytes.
+`web-crypto.oracle.test.ts` compares `digest`, `hmac`, `hkdf`, `importSeed`, `publicKeyOf`, and the ECDSA conversions with node:crypto, @noble/hashes, @noble/curves, and ecdsa-sig-formatter. `web-crypto.fuzz.oracle.test.ts` checks random raw signatures against @noble/curves on P-256, P-384, and P-521, biased toward leading zero bytes and a set top bit. It checks that `rawToDerEcdsa` writes the same DER. It also checks that `derToRawEcdsa` accepts every mutated DER signature that @noble/curves accepts, and converts it to the same raw bytes.

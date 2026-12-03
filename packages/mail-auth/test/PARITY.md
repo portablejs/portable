@@ -1,15 +1,22 @@
 # Parity with mailauth's authenticate
 
-Upstream: mailauth 7.3.1's [`test/mailauth-test.js`](https://github.com/postalsys/mailauth/blob/master/test/mailauth-test.js), and the cases of `test/arc/` that go through `authenticate`, which @portable/arc's PARITY.md leaves to this package. SPF, DKIM, DMARC, and ARC each have their own package and PARITY.md, so this file covers what `authenticate` adds: finding the From domain, running the checks together, Authentication-Results, and sealing.
+This file maps mailauth's tests of `authenticate` to our tests. SPF, DKIM, DMARC, and ARC each have their own package and PARITY.md. This file covers what `authenticate` adds: finding the From domain, running the checks together, writing Authentication-Results, and sealing.
 
-mailauth has a lenient default mode and a `strict: true` mode. `authenticate` has only RFC behavior, so each case maps to the strict expectation.
+Upstream: mailauth 7.3.1's [`test/mailauth-test.js`](https://github.com/postalsys/mailauth/blob/master/test/mailauth-test.js), and the cases of `test/arc/` that go through `authenticate`. @portable/arc's PARITY.md leaves those cases to this package.
 
-`authenticate.oracle.test.ts` runs in Node and checks that:
+mailauth has a lenient default mode and a `strict: true` mode. `authenticate` has only RFC behavior, so we map each case to the strict expectation.
 
-- on 400 generated messages, with every SPF result, DKIM signatures that pass, fail, use rsa-sha1, or have no key, DMARC records with each policy, alignment mode, and `t=y`, ARC chains that pass and fail, and From fields with groups, several domains, several fields, or none, `authenticate` gives mailauth's strict result for each method and the same `dmarcSkipReason`, and its Authentication-Results field has the same resinfos and properties once comments are removed;
-- chains that alternate between `authenticate` with `seal` and mailauth's `authenticate` with `seal` pass in both, over four hops.
+`authenticate.oracle.test.ts` runs in Node. It generates 400 messages with these inputs:
 
-The oracle allows two differences that come from @portable/dkim: a key record problem gives `permerror` where mailauth gives `neutral`, and `policy.dkim-rules`, which RFC 8601 doesn't register, isn't written.
+- every SPF result
+- DKIM signatures that pass, fail, use rsa-sha1, or have no key
+- DMARC records with each policy, alignment mode, and `t=y`
+- ARC chains that pass and fail
+- From fields with groups, several domains, several fields, or none
+
+For each message, `authenticate` must give mailauth's strict result for each method and the same `dmarcSkipReason`. Once comments are removed, its Authentication-Results field must have the same resinfos and properties. The test also checks that chains pass in both libraries over four hops when they alternate between our `authenticate` with `seal` and mailauth's `authenticate` with `seal`.
+
+The oracle allows two differences that come from @portable/dkim. A key record problem gives `permerror` where mailauth gives `neutral`. We also don't write `policy.dkim-rules`, because RFC 8601 doesn't register it.
 
 ## mailauth-test.js
 

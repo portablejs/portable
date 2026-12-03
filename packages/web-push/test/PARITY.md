@@ -1,10 +1,12 @@
 # Parity with web-push
 
-Upstream: [web-push](https://github.com/web-push-libs/web-push) 3.6.7 (MPL-2.0), test files under `test/`. Each upstream test maps to our test for the same case, or to the reason it doesn't apply. Tests marked "both" ran once per content encoding upstream. We support only aes128gcm, so the `aesgcm` run maps to the "aesgcm" row under Not applicable.
+These tables map each web-push test to our test for the same case. When a case doesn't apply, the row gives the reason.
 
-Our test files are `encrypt.conformance.ts`, `vapid.conformance.ts`, and `send.conformance.ts` (Node and Chromium), `web-push.oracle.test.ts` (Node) and `web-push.bench.ts`.
+Upstream: the test files under `test/` in [web-push](https://github.com/web-push-libs/web-push) 3.6.7, which is MPL-2.0 licensed. Upstream ran the tests marked "both" once per content encoding. We support only aes128gcm, so the `aesgcm` run maps to the "aesgcm" row under Not applicable.
 
-The RFC 8291 Appendix A vector is in `encrypt.conformance.ts` ("encrypts the example message byte for byte"), and the RFC 8292 §2.4 example token checks our JWT verifier in `vapid.conformance.ts`.
+`encrypt.conformance.ts`, `vapid.conformance.ts`, and `send.conformance.ts` run in Node and Chromium. `web-push.oracle.test.ts` runs in Node, and `web-push.bench.ts` holds the benchmarks.
+
+`encrypt.conformance.ts` checks the RFC 8291 Appendix A vector in "encrypts the example message byte for byte". `vapid.conformance.ts` checks our JWT verifier with the RFC 8292 §2.4 example token.
 
 ## test-encryption-helper.js
 
@@ -41,7 +43,7 @@ The RFC 8291 Appendix A vector is in `encrypt.conformance.ts` ("encrypts the exa
 
 ## test-set-vapid-details.js
 
-`setVapidDetails` stores keys in module state. We have none: `vapid` is an option of each call.
+`setVapidDetails` stores keys in module state. We have no module state, because `vapid` is an option of each call.
 
 | Upstream test                                                           | Ours                                                                                                                                |
 | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
@@ -103,12 +105,12 @@ Not applicable: no command-line tool. `generateVapidKeys` replaces `web-push gen
 
 ## testBrowsers.js
 
-Runs a real Chrome and Firefox, subscribes, sends through the Google and Mozilla push services, and checks the service worker receives the message. It needs network access to those services, so we don't run it. Our conformance tests decrypt every message the way a browser does (`decrypt` in `utils.ts`, which follows RFC 8291 §3.4), and the RFC 8291 vector checks the bytes.
+This test runs a real Chrome and Firefox, subscribes, and sends through the Google and Mozilla push services. It then checks that the service worker receives the message. We don't run it, because it needs network access to those services. Instead, our conformance tests decrypt every message the way a browser does, with `decrypt` in `utils.ts`, which follows RFC 8291 §3.4. The RFC 8291 vector checks the bytes.
 
 ## Not applicable
 
-- **aesgcm.** The draft encoding from before RFC 8291. RFC 8291 requires aes128gcm, and every current browser accepts it.
-- **Module state** (`setVapidDetails`, `setGCMAPIKey`). Options are passed per call.
+- **aesgcm.** The draft encoding from before RFC 8291. RFC 8291 requires aes128gcm. Every current browser accepts aes128gcm.
+- **Module state**, as in `setVapidDetails` and `setGCMAPIKey`. Options are passed per call.
 
 ## Known upstream issues
 

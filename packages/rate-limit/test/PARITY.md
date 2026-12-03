@@ -1,12 +1,14 @@
 # Test parity
 
+These tables map each upstream test to our test for the same case. When a case doesn't apply, the row gives the reason.
+
 Upstream suites: [rate-limiter-flexible 11.2.3 `test/`](https://github.com/animir/node-rate-limiter-flexible/tree/master/test), [limiter 4.1.0 `src/*.test.ts`](https://github.com/jhurliman/node-rate-limiter/tree/main/src), and the rate-limit parts of [bottleneck 2.19.5 `test/general.js` and `test/cluster.js`](https://github.com/SGrondin/bottleneck/tree/master/test). No fixtures are copied.
 
-`take.conformance.ts`, `store.conformance.ts`, and `headers.conformance.ts` run in Node and Chromium. `take.oracle.test.ts` compares 24,000 random takes with limiter's `TokenBucket`, which is the same continuous model, in rates that are exact in binary. rate-limiter-flexible counts in fixed windows, so its output differs by design and there is no oracle against it.
+`take.conformance.ts`, `store.conformance.ts`, and `headers.conformance.ts` run in Node and Chromium. `take.oracle.test.ts` compares 24,000 random takes with limiter's `TokenBucket`, which uses the same continuous model. It uses rates that are exact in binary. rate-limiter-flexible counts in fixed windows, so its output differs by design and we have no oracle test against it.
 
 ## rate-limiter-flexible
 
-The suite has one file per store (Redis, Mongo, Postgres, MySQL, SQLite, DynamoDB, Memcache, etcd, Prisma, Drizzle, Valkey, cluster). Each repeats the memory tests against a database client, which this package doesn't ship. The store contract is tested once in `store.conformance.ts`. The table maps `RateLimiterMemory.test.js` and the shared files.
+The suite has one file per store: Redis, Mongo, Postgres, MySQL, SQLite, DynamoDB, Memcache, etcd, Prisma, Drizzle, Valkey, and cluster. These files repeat the memory tests against a database client, which this package doesn't ship. The store contract is tested once in `store.conformance.ts`. The table maps `RateLimiterMemory.test.js` and the shared files.
 
 | Upstream test                                                                                                                                                              | Covered by                                                                                                                                 | Notes                                                                                                                                 |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
@@ -70,7 +72,7 @@ The suite has one file per store (Redis, Mongo, Postgres, MySQL, SQLite, DynamoD
 
 ## bottleneck
 
-Bottleneck is a job scheduler. Its concurrency, priority, batching, grouping, retries, events, job status, and stop tests (`DLList.js`, `batcher.js`, `context.js`, `group.js`, `priority.js`, `promises.js`, `retries.js`, `states.js`, `stop.js`, and most of `general.js` and `cluster.js`) belong to @portable/queue. These are the rate-limit tests:
+Bottleneck is a job scheduler. Its tests of concurrency, priority, batching, grouping, retries, events, job status, and stopping belong to @portable/queue. Those tests are `DLList.js`, `batcher.js`, `context.js`, `group.js`, `priority.js`, `promises.js`, `retries.js`, `states.js`, `stop.js`, and most of `general.js` and `cluster.js`. These are the rate-limit tests:
 
 | Upstream test                                                                   | Covered by                                                                                                        | Notes                                                                                                                                             |
 | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -84,7 +86,15 @@ Bottleneck is a job scheduler. Its concurrency, priority, batching, grouping, re
 
 ## Our own tests
 
-`store.conformance.ts` tests the store contract: races between 100 takes on a store with random delays, two limiters sharing a store, a lost compare-and-set, a store without compare-and-set (to show why the contract requires it), store errors, what `take` writes, and `memoryStore` expiry and sweeping. `headers.conformance.ts` tests the header fields against the draft's syntax. `take.conformance.ts > signal` tests cancellation.
+`store.conformance.ts` tests the store contract with these cases:
+
+- races between 100 takes on a store with random delays
+- two limiters sharing a store
+- a lost compare-and-set
+- a store without compare-and-set, to show why the contract requires it
+- store errors
+- what `take` writes
+- `memoryStore` expiry and sweeping `headers.conformance.ts` tests the header fields against the draft's syntax. `take.conformance.ts > signal` tests cancellation.
 
 ## Known upstream issues
 

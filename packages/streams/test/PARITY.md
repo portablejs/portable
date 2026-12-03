@@ -1,8 +1,19 @@
 # Test parity
 
-@portable/streams is designed fresh, so these tables map each upstream test to our test for the same case, or give the reason it doesn't apply. Test names are `describe > test` in `collect.conformance.ts`, `combine.conformance.ts`, `bridge.conformance.ts`, and `streams.oracle.test.ts`. `fallback.test.ts` runs the three conformance files again in Node with `ReadableStream.from`, `values()`, and `[Symbol.asyncIterator]` deleted, as in Chromium 141.
+These tables map each upstream test to our test for the same case. When a case doesn't apply, the row gives the reason. The package is designed fresh, so we map tests by the case they cover, not by API. Test names are `describe > test` in `collect.conformance.ts`, `combine.conformance.ts`, `bridge.conformance.ts`, and `streams.oracle.test.ts`. `fallback.test.ts` runs the three conformance files again in Node with `ReadableStream.from`, `values()`, and `[Symbol.asyncIterator]` deleted, as in Chromium 141.
 
-Upstream suites, read at these versions: [get-stream 9.0.1](https://github.com/sindresorhus/get-stream/tree/main/test), [merge2 1.4.1](https://github.com/teambition/merge2/blob/master/test/index.js), [merge-stream 2.0.0](https://github.com/grncdr/merge-stream/blob/master/test.js), [concat-stream 2.0.0](https://github.com/max-mapper/concat-stream/tree/master/test), [through2 5.0.11](https://github.com/rvagg/through2/tree/master/test), [raw-body 4.0.0](https://github.com/stream-utils/raw-body/tree/master/test), [stream-to-array 2.3.0](https://github.com/stream-utils/stream-to-array/blob/master/test/index.js), and [bl 7.0.12](https://github.com/rvagg/bl/tree/master/test). The get-stream fixtures (`unicorn\n` in each chunk type) are rebuilt in `collect.conformance.ts` from get-stream's `test/fixtures/index.js` (MIT, Sindre Sorhus).
+We read the upstream suites at these versions:
+
+- [get-stream 9.0.1](https://github.com/sindresorhus/get-stream/tree/main/test)
+- [merge2 1.4.1](https://github.com/teambition/merge2/blob/master/test/index.js)
+- [merge-stream 2.0.0](https://github.com/grncdr/merge-stream/blob/master/test.js)
+- [concat-stream 2.0.0](https://github.com/max-mapper/concat-stream/tree/master/test)
+- [through2 5.0.11](https://github.com/rvagg/through2/tree/master/test)
+- [raw-body 4.0.0](https://github.com/stream-utils/raw-body/tree/master/test)
+- [stream-to-array 2.3.0](https://github.com/stream-utils/stream-to-array/blob/master/test/index.js)
+- [bl 7.0.12](https://github.com/rvagg/bl/tree/master/test)
+
+`collect.conformance.ts` rebuilds the get-stream fixtures from get-stream's `test/fixtures/index.js`, under its MIT license (Sindre Sorhus). The fixtures are `unicorn\n` in each chunk type.
 
 ## API changes
 
@@ -102,7 +113,7 @@ Upstream suites, read at these versions: [get-stream 9.0.1](https://github.com/s
 
 ## raw-body (limit handling)
 
-Only the web stream suite applies. `index.spec.ts`, `flowing.spec.ts`, `http.spec.ts`, `http2.spec.ts`, and `native.spec.ts` test Node streams, HTTP requests, callbacks, `length`, string limits like `'1kb'`, iconv decoders, and AsyncLocalStorage, none of which this package has. Their limit cases (limit exceeded, limit as the exact size, no limit) are the same as the web cases below.
+Only the web stream suite applies. `index.spec.ts`, `flowing.spec.ts`, `http.spec.ts`, `http2.spec.ts`, and `native.spec.ts` test Node streams, HTTP requests, callbacks, `length`, string limits like `'1kb'`, iconv decoders, and AsyncLocalStorage, none of which this package has. Their limit cases are the same as the web cases below: a limit that is exceeded, a limit of exactly the size, and no limit.
 
 | Upstream test (`webstream.spec.ts`)                                                                                       | Covered by                                                                                                              | Notes                                                                                                    |
 | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -148,7 +159,7 @@ Only the web stream suite applies. `index.spec.ts`, `flowing.spec.ts`, `http.spe
 
 ## bl
 
-bl's tests are almost all about `BufferList`, a random-access list of buffers (`get`, `slice`, `shallowSlice`, `copy`, `indexOf`, `readUInt*`, `append`, `prepend`, `consume`, `duplicate`, `isBufferList`, conversions). This package only replaces bl's use as a collector, `new BufferListStream((err, data) => ...)`. The `BufferList` tests in `test.js`, `indexOf.js`, `convert.js`, and `isBufferList.js` don't apply.
+bl's tests are almost all about `BufferList`, a random-access list of buffers with `get`, `slice`, `shallowSlice`, `copy`, `indexOf`, `readUInt*`, `append`, `prepend`, `consume`, `duplicate`, `isBufferList`, and conversions. This package only replaces bl's use as a collector, `new BufferListStream((err, data) => ...)`. The `BufferList` tests in `test.js`, `indexOf.js`, `convert.js`, and `isBufferList.js` don't apply.
 
 | Upstream test                                                                                   | Covered by                                    | Notes                                                                                                                            |
 | ----------------------------------------------------------------------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
@@ -237,4 +248,4 @@ The map and filter cases map to `map`, `filter`, `tap`, and `batch`, and statefu
 
 ## Benchmarks
 
-get-stream's `benchmarks/` times each function on a 100 MB file against `node:stream/consumers`. `collect.bench.ts` collects 6.8 MB of web stream chunks with `toBytes` and `toText` against get-stream and against `Response.arrayBuffer()` and `Response.text()`, and fails if get-stream is more than 25% faster.
+get-stream's `benchmarks/` times each function on a 100 MB file against `node:stream/consumers`. `collect.bench.ts` collects 6.8 MB of web stream chunks with `toBytes` and `toText`. It compares them with get-stream and with `Response.arrayBuffer()` and `Response.text()`, and fails if get-stream is more than 25% faster.

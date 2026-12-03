@@ -1,10 +1,17 @@
 # Test parity
 
+These tables map each upstream test to our test for the same case. When a case doesn't apply, the row gives the reason.
+
 Upstream suites: [reconnecting-websocket 4.4.0 `__tests__/test.ts`](https://github.com/pladaria/reconnecting-websocket/blob/master/__tests__/test.ts), [partysocket 1.3.0 `src/tests/`](https://github.com/cloudflare/partykit/tree/main/packages/partysocket/src/tests), and [websocket-ts 3.0.0 `tests/`](https://github.com/jjxxs/websocket-ts/tree/master/tests). No fixtures are copied.
 
-The three libraries are `EventTarget` wrappers with `onopen`/`onclose` handlers, `send()`, `close()`, `reconnect()`, and getters such as `retryCount` and `bufferedAmount`. `connect()` returns a readable and a writable stream instead. Upstream tests of event listener bookkeeping, getters, and builder methods have no counterpart, because the streams replace them. Each row below says what the test checked and where we check the same behavior.
+The three libraries are `EventTarget` wrappers with `onopen`/`onclose` handlers, `send()`, `close()`, `reconnect()`, and getters such as `retryCount` and `bufferedAmount`. `connect()` returns a readable and a writable stream instead. The streams replace event listener bookkeeping, getters, and builder methods, so the upstream tests of those have no counterpart. The rows below say what each test checked and where we check the same behavior.
 
-Test names refer to `connect.conformance.ts` (`connect >`), `fromSocket.conformance.ts` (`fromSocket >`), `server.test.ts` (`server >`, a real ws server in Node) and `connect.oracle.test.ts` (`oracle >`).
+Test names start with the file they are in:
+
+- `connect >`: `connect.conformance.ts`
+- `fromSocket >`: `fromSocket.conformance.ts`
+- `server >`: `server.test.ts`, against a real ws server in Node
+- `oracle >`: `connect.oracle.test.ts`
 
 ## reconnecting-websocket
 
@@ -50,7 +57,7 @@ Test names refer to `connect.conformance.ts` (`connect >`), `fromSocket.conforma
 
 ## partysocket
 
-`reconnecting.test.ts` repeats every reconnecting-websocket test above, so the table lists only its additions.
+Because `reconnecting.test.ts` repeats every reconnecting-websocket test above, the table lists only its additions.
 
 | Upstream test                                                                                                                                                | Covered by                                                                                                                                                          | Notes                                                                                                                                                           |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -185,7 +192,7 @@ Test names refer to `connect.conformance.ts` (`connect >`), `fromSocket.conforma
 
 ## Benchmarks
 
-None of the three libraries has benchmarks. `connect.bench.ts` echoes 1000 messages of 100 bytes through a local ws server with `connect`, reconnecting-websocket, partysocket, websocket-ts, and a bare `WebSocket`, and compares a server that echoes through `fromSocket` with one that uses ws listeners. The benchmark fails if any of the three libraries, or the ws listeners, is more than 25% faster.
+None of the three libraries has benchmarks. `connect.bench.ts` echoes 1000 messages of 100 bytes through a local ws server with `connect`, reconnecting-websocket, partysocket, websocket-ts, and a bare `WebSocket`. It also compares a server that echoes through `fromSocket` with one that uses ws listeners. The benchmark fails if any of the three libraries, or the ws listeners, is more than 25% faster.
 
 ## Known upstream issues
 

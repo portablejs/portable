@@ -1,25 +1,32 @@
 # Test parity
 
+These tables map each upstream test to our test for the same case. When a case doesn't apply, the row gives the reason.
+
 Upstream suites, read at these versions:
 
-- [eventsource-parser 4.1.2](https://github.com/rexxars/eventsource-parser) `test/parse.test.ts`, `test/stream.test.ts`, `test/benchmark-fixtures.test.ts`. `fixtures/multibyte.ts` copies its `MULTIBYTE_LINES` and `MULTIBYTE_EMOJIS` (MIT, Espen Hovlandsdal).
+- [eventsource-parser 4.1.2](https://github.com/rexxars/eventsource-parser) `test/parse.test.ts`, `test/stream.test.ts`, and `test/benchmark-fixtures.test.ts`. `fixtures/multibyte.ts` copies its `MULTIBYTE_LINES` and `MULTIBYTE_EMOJIS` under its MIT license (Espen Hovlandsdal).
 - [eventsource 5.1.3](https://github.com/EventSource/eventsource) `test/client.test.ts`.
 - [@microsoft/fetch-event-source 2.0.1](https://github.com/Azure/fetch-event-source) `src/parse.spec.ts`.
 - [better-sse 0.16.1](https://github.com/MatthewWid/better-sse) `src/**/*.test.ts`.
 - [hono 4.13.13](https://github.com/honojs/hono) `src/helper/streaming/sse.test.tsx`.
 - [WPT `eventsource/`](https://github.com/web-platform-tests/wpt/tree/master/eventsource), for the tests that apply outside a browser.
 
-Test names below are `file > describe > test`. `D` is `DecoderStream.conformance.ts`, `E` is `EncoderStream.conformance.ts`, `C` is `connect.conformance.ts`, and `O` is `DecoderStream.oracle.test.ts`.
+Test names below are `file > describe > test`, where the file is one of these:
+
+- `D`: `DecoderStream.conformance.ts`
+- `E`: `EncoderStream.conformance.ts`
+- `C`: `connect.conformance.ts`
+- `O`: `DecoderStream.oracle.test.ts`
 
 ## Deliberate differences
 
 - `event` is `'message'` when the block has no `event` field, as in `MessageEvent.type`. eventsource-parser gives `undefined`.
-- `id` is the last event ID, as in `MessageEvent.lastEventId`: each event has the value of the most recent `id` field, so an `id` from a block without data applies to later events. eventsource-parser reports an `id` only on the block that set it, plus `onId`. The oracle test converts its output with `onId`.
+- `id` is the last event ID, as in `MessageEvent.lastEventId`. Each event has the value of the most recent `id` field, so an `id` from a block without data applies to later events. eventsource-parser reports an `id` only on the block that set it, plus `onId`. The oracle test converts its output with `onId`.
 - `retry` is reported on the next event, because a `retry` field usually comes in a block without data. eventsource-parser has `onRetry` instead.
 - No `onComment`, `onError`, or `reset()`. Comments and unknown fields are ignored, as `EventSource` ignores them.
-- `maxLength` applies to every line and to the `data` of one event, so the same input fails the same way however it is chunked. eventsource-parser's `maxBufferSize` counts only the unfinished line and the data, and drops lines that can't become a field without counting them.
-- A rejected response is left unread on `ResponseError.response`, so you can read the error body. The eventsource polyfill aborts it.
-- `connect` takes `attempts`, which limits failed attempts in a row as `WebSockets.connect` and `Timers.retry` do (C > when to stop > attempts …). `EventSource` and the eventsource polyfill reconnect without a limit, and fetch-event-source stops only when `onerror` throws.
+- `maxLength` applies to every line and to the `data` of one event. The same input therefore fails the same way however it is chunked. eventsource-parser's `maxBufferSize` counts only the unfinished line and the data, and drops lines that can't become a field without counting them.
+- `connect` leaves a rejected response unread on `ResponseError.response`, so you can read the error body. The eventsource polyfill aborts it.
+- `connect` takes `attempts`, which limits failed attempts in a row as `WebSockets.connect` and `Timers.retry` do. The test is C > when to stop > attempts …. `EventSource` and the eventsource polyfill reconnect without a limit. fetch-event-source stops only when `onerror` throws.
 - `connect` sends no `cache: 'no-store'`. Cloudflare Workers rejected the `cache` option until 2024 and still needs a compatibility flag for it. If you want it, set it on the `Request`.
 
 ## eventsource-parser
@@ -102,7 +109,7 @@ Test names below are `file > describe > test`. `D` is `DecoderStream.conformance
 
 ## eventsource
 
-Tests of the `EventSource` interface (`readyState`, `on*` handlers, `addEventListener`, `target`, the constants, the fetch-override symbol, `withCredentials`, and `url` validation) don't apply: `connect` returns a `ReadableStream`, not an `EventTarget`. The rows below say where the behavior behind each one is tested.
+Tests of the `EventSource` interface don't apply, because `connect` returns a `ReadableStream`, not an `EventTarget`. These cover `readyState`, `on*` handlers, `addEventListener`, `target`, the constants, the fetch-override symbol, `withCredentials`, and `url` validation. The rows below say where we test the behavior behind each one.
 
 | Upstream test                                                                              | Covered by                                                                                                               | Notes                                                                                                                                                                       |
 | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -167,7 +174,7 @@ Tests of the `EventSource` interface (`readyState`, `on*` handlers, `addEventLis
 
 ## better-sse
 
-Only the event writer applies. Sessions, channels, the adapters for Node `http` and HTTP/2, header handling, state, batching, and the polyfill query parameters (`Session.test.ts`, `Channel.test.ts`, `createResponse.test.ts`, `createSession.test.ts`, `createChannel.test.ts`, `createEventBuffer.test.ts`, `adapters/Connection.test.ts`, 75 tests) are a server framework, which is out of scope. Their SSE output is covered by the rows below: the keep-alive comment by `writes a comment`, the initial retry by `writes a retry time`, and `push` by `writes every field of one message`.
+Only the event writer applies. The rest of better-sse is a server framework, which is out of scope: sessions, channels, the adapters for Node `http` and HTTP/2, header handling, state, batching, and the polyfill query parameters. Those 75 tests are in `Session.test.ts`, `Channel.test.ts`, `createResponse.test.ts`, `createSession.test.ts`, `createChannel.test.ts`, `createEventBuffer.test.ts`, and `adapters/Connection.test.ts`. The rows below cover their SSE output. `writes a comment` covers the keep-alive comment, `writes a retry time` covers the initial retry, and `writes every field of one message` covers `push`.
 
 | Upstream test                                                           | Covered by                                                                         | Notes                                                                                                      |
 | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
@@ -211,7 +218,7 @@ Only the event writer applies. Sessions, channels, the adapters for Node `http` 
 
 ## WPT eventsource
 
-Tests of the `EventSource` object, document realms, workers, and browser networking (`eventsource-constructor-*`, `eventsource-eventtarget`, `eventsource-onmessage-*`, `eventsource-prototype`, `eventsource-url`, `eventsource-cross-origin*`, `request-credentials`, `request-redirect`, `eventsource-request-cancellation`, `dedicated-worker/`, `shared-worker/`) don't apply outside a browser's `EventSource`.
+Tests of the `EventSource` object, document realms, workers, and browser networking don't apply outside a browser's `EventSource`. These are `eventsource-constructor-*`, `eventsource-eventtarget`, `eventsource-onmessage-*`, `eventsource-prototype`, `eventsource-url`, `eventsource-cross-origin*`, `request-credentials`, `request-redirect`, `eventsource-request-cancellation`, `dedicated-worker/`, and `shared-worker/`.
 
 | Upstream test                                                                                   | Covered by                                                                                                                                                           |
 | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -267,4 +274,4 @@ Tests of the `EventSource` object, document realms, workers, and browser network
 
 ## Benchmarks
 
-eventsource-parser's `bench/parse.bench.ts` runs mitata over its fixture generators. `DecoderStream.bench.ts` compares `DecoderStream` with `TextDecoderStream` plus `EventSourceParserStream`, and a hand-written decoder, on LLM-style events, named events, small chunks, and a 1 MB line. It also compares `decode` with `createParser().feed` on the whole text. Each stream benchmark fails if eventsource-parser is more than 25% faster, and the `decode` comparison has no such check.
+eventsource-parser's `bench/parse.bench.ts` runs mitata over its fixture generators. `DecoderStream.bench.ts` compares `DecoderStream` with `TextDecoderStream` plus `EventSourceParserStream`, and with a hand-written decoder. It runs them on LLM-style events, named events, small chunks, and a 1 MB line. It also compares `decode` with `createParser().feed` on the whole text. The stream benchmarks fail if eventsource-parser is more than 25% faster, but the `decode` comparison has no such check.

@@ -1,12 +1,27 @@
 # Test parity
 
+These tables map each upstream test to our test for the same case. When a case doesn't apply, the row gives the reason.
+
 Upstream suites:
 
-- [libmime 5.5.1](https://github.com/nodemailer/libmime/tree/v5.5.1/test) (`libmime-test.ts`, `property-test.ts`, `fuzz-test.ts`), MIT, Andris Reinman.
-- [nodemailer 10.1.7](https://github.com/nodemailer/nodemailer/tree/v10.1.7/test/addressparser) (`addressparser-test.ts`, `addressparser-heap-test.ts`), MIT, Andris Reinman. The [addressparser](https://github.com/nodemailer/addressparser) repository is archived and has no tests. Its code and tests are now maintained in nodemailer.
-- [email-addresses 5.0.1](https://github.com/jackbearheart/email-addresses/tree/v5.0.1/test) (`email-addresses.js`, `is_email.js`, `tests.json`), MIT, Fog Creek Software. `fixtures/is_email.json` is its `tests.json`, which holds Dominic Sayers' is_email test data under a BSD license. `fixtures/is_email.LICENSE` holds that license.
+- [libmime 5.5.1](https://github.com/nodemailer/libmime/tree/v5.5.1/test), MIT, Andris Reinman: `libmime-test.ts`, `property-test.ts`, and `fuzz-test.ts`.
+- [nodemailer 10.1.7](https://github.com/nodemailer/nodemailer/tree/v10.1.7/test/addressparser), MIT, Andris Reinman: `addressparser-test.ts` and `addressparser-heap-test.ts`. The [addressparser](https://github.com/nodemailer/addressparser) repository is archived and has no tests. Its code and tests are now maintained in nodemailer.
+- [email-addresses 5.0.1](https://github.com/jackbearheart/email-addresses/tree/v5.0.1/test), MIT, Fog Creek Software: `email-addresses.js`, `is_email.js`, and `tests.json`. `fixtures/is_email.json` is its `tests.json`, which holds Dominic Sayers' is_email test data under a BSD license. `fixtures/is_email.LICENSE` holds that license.
 
-Name mapping: libmime's `encodeWord(text, 'Q', n)` is `encodeWord(text, { wordLength: n })`, with its `n = 0` (no limit) as `wordLength: Infinity`. `foldLines(text, n)` is `fold(text, { lineLength: n })`, `parseHeaderValue` is `parseValue`, `buildHeaderValue` is `formatValue`, `decodeHeaders`, and `decodeHeader` are `parseHeaders`. addressparser's `addressparser(input, options)` is `parseAddresses(input, options)`. email-addresses' `parseOneAddress`, `parseAddressList`, `parseFrom`, `parseReplyTo`, and `parseSender` are `parseAddresses(input, { strict: true })`, and where they return `null`, `parseAddresses` throws `InvalidInputError`.
+The upstream functions map to ours like this:
+
+| Upstream                                                                                              | Ours                                         |
+| ----------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| libmime `encodeWord(text, 'Q', n)`                                                                    | `encodeWord(text, { wordLength: n })`        |
+| libmime `encodeWord(text, 'Q', 0)`, with no limit                                                     | `encodeWord(text, { wordLength: Infinity })` |
+| libmime `foldLines(text, n)`                                                                          | `fold(text, { lineLength: n })`              |
+| libmime `parseHeaderValue`                                                                            | `parseValue`                                 |
+| libmime `buildHeaderValue`                                                                            | `formatValue`                                |
+| libmime `decodeHeaders` and `decodeHeader`                                                            | `parseHeaders`                               |
+| addressparser `addressparser(input, options)`                                                         | `parseAddresses(input, options)`             |
+| email-addresses `parseOneAddress`, `parseAddressList`, `parseFrom`, `parseReplyTo`, and `parseSender` | `parseAddresses(input, { strict: true })`    |
+
+Where the email-addresses functions return `null`, `parseAddresses` throws `InvalidInputError`.
 
 "same name" means a test of the same name, in the file named in the section heading.
 
@@ -175,7 +190,7 @@ Name mapping: libmime's `encodeWord(text, 'Q', n)` is `encodeWord(text, { wordLe
 
 ## libmime `property-test.ts` and `fuzz-test.ts`
 
-`properties.conformance.ts` unless the row names another file. Each runs 300 seeded cases.
+`properties.conformance.ts` unless the row names another file. We run each property on 300 seeded cases.
 
 | Upstream test                                                                                              | Covered by                                                                                                                               | Notes                                                                                                                                                                                                                                 |
 | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -11,11 +11,12 @@ export type Value = {
 };
 
 /**
- * Parses a header value with parameters (RFC 2045 section 5.1), such as
- * `text/plain; charset=utf-8`. Parameter names are lowercased. Values are unquoted and fully
- * decoded: RFC 2231 continuations (`name*0*=`) are joined and decoded from their charset, and RFC
- * 2047 encoded words in plain values are decoded, as mail clients send them in file names. When a
- * parameter has both forms, the RFC 2231 value is used (RFC 6266 section 4.3). Never throws.
+ * Parses a header value with parameters, such as `text/plain; charset=utf-8`, as RFC 2045 section
+ * 5.1 defines it. It lowercases parameter names, and unquotes and fully decodes values. It joins
+ * RFC 2231 continuations such as `name*0*=` and decodes them from their charset. It also decodes
+ * RFC 2047 encoded words in plain values, because mail clients send them in file names. When a
+ * parameter has both forms, it uses the RFC 2231 value, as RFC 6266 section 4.3 says. It never
+ * throws.
  *
  * @example
  * ```ts
@@ -174,10 +175,11 @@ function percentDecode(text: string, out: number[]) {
 }
 
 /**
- * Formats a header value with parameters, the reverse of `parseValue`. A parameter value is
- * quoted when it contains a special character. A value with characters outside printable ASCII, or
- * one that would read as an encoded word, is percent-encoded as UTF-8 (RFC 2231), and a value too
- * long for one line is split into numbered sections. Fold the whole header line afterwards.
+ * Formats a header value with parameters, the reverse of `parseValue`. It quotes a parameter value
+ * if the value contains a special character. If a value has characters outside printable ASCII, or
+ * would read as an encoded word, it is percent-encoded as UTF-8, as RFC 2231 describes. If a value
+ * is too long for one line, it is split into numbered sections. Fold the whole header line
+ * afterwards.
  *
  * @example
  * ```ts

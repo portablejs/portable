@@ -51,8 +51,8 @@ export declare namespace connect {
  * requests went out on it reject with `TransportError`.
  *
  * Where the runtime has `Symbol.asyncDispose`, the proxy's `[Symbol.asyncDispose]()` closes the
- * connection as aborting `signal` does, with an `AbortError` `DOMException`, so a remote declared
- * with `await using` is closed when the scope ends.
+ * connection as aborting `signal` does, with an `AbortError` `DOMException`. If you declare the
+ * remote with `await using`, it is closed when the scope ends.
  *
  * @example
  * ```ts

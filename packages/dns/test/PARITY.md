@@ -1,21 +1,21 @@
 # Test parity
 
-This package replaces three things, and we used the tests of each as the list of cases to cover:
+This package replaces three resolvers. We used the tests of each as the list of cases to cover:
 
 - `node:dns/promises`: the `test/parallel/test-dns-*` and `test/internet/test-dns-*` files of [Node](https://github.com/nodejs/node) (MIT) at `main` in October 2026.
 - [tangerine](https://github.com/forwardemail/nodejs-dns-over-https-tangerine) 2.1.3 `test/test.js` (MIT), a DNS-over-HTTPS resolver with Node's `Resolver` API.
-- [dohjs](https://github.com/byu-imaal/dohjs) 0.3.3 `lib/index.spec.js` and `test.sh` (GPL-3.0, so nothing is copied from it), and [@sagi.io/dns-over-https](https://github.com/sagi/dns-over-https-node) 0.0.2 `index.test.js` (MIT).
+- [dohjs](https://github.com/byu-imaal/dohjs) 0.3.3 `lib/index.spec.js` and `test.sh`, and [@sagi.io/dns-over-https](https://github.com/sagi/dns-over-https-node) 0.0.2 `index.test.js` (MIT). dohjs is GPL-3.0, so nothing is copied from it.
 
 [dns-over-http](https://github.com/jwerle/dns-over-http) has no tests, and it is a DoH server, not a client.
 
 Test files:
 
 - `resolver.conformance.ts` runs in Node and browsers against a mocked `fetch`.
-- `resolver.oracle.test.ts` runs a UDP DNS server on localhost, points `node:dns/promises` at it, and gives Node and this package the same answers. It covers random records of every type, every error response code, odd names, reverse lookups, and the recorded responses, and then tests each deliberate difference on its own.
+- `resolver.oracle.test.ts` runs a UDP DNS server on localhost, points `node:dns/promises` at it, and gives Node and this package the same answers. It covers random records of every type, every error response code, odd names, reverse lookups, and the recorded responses. Then it tests each deliberate difference on its own.
 - `resolver.network.test.ts` queries Cloudflare and Google for real. It is skipped unless `DNS_NETWORK=1` is set.
 - `fixtures/responses.json` holds 58 responses recorded from `cloudflare-dns.com` and `dns.google` in October 2026, for 29 questions. They include long TXT records split into strings, CNAME chains, NXDOMAIN, NODATA, a null MX, and SRV and PTR records.
 
-Node's internet tests and tangerine's tests query live servers. Here their cases run against recorded or generated responses, and the live test covers a few of them again.
+Node's internet tests and tangerine's tests query live servers. Here their cases run against recorded or generated responses. The live test covers a few of them again.
 
 ## Node `test/parallel`
 

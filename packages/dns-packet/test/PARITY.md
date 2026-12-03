@@ -1,12 +1,14 @@
 # Test parity
 
-Upstream suite: [dns-packet 5.6.1 `test.js`](https://github.com/mafintosh/dns-packet/blob/master/test.js) (MIT, Mathias Buus). Every case is covered in `dns-packet.conformance.ts` with this package's API. The "unpack" bytes and the RFC 4034 NSEC sample come from that file.
+This table maps each dns-packet test to our test for the same case.
 
-`fixtures/responses.json` holds 48 real responses captured from Cloudflare (`cloudflare-dns.com`) and Google (`dns.google`) over DNS-over-HTTPS, with EDNS and the DO bit set. They include A, AAAA, MX, TXT, NS, SOA, CAA, SRV, PTR, CNAME chains, DNSKEY, DS, RRSIG, NSEC, NSEC3, TLSA, SSHFP, NAPTR, HTTPS, HINFO (RFC 8482 ANY answers) and NXDOMAIN responses, most with compressed names.
+Upstream suite: [dns-packet 5.6.1 `test.js`](https://github.com/mafintosh/dns-packet/blob/master/test.js), under its MIT license (Mathias Buus). `dns-packet.conformance.ts` covers every case with this package's API. We copied the "unpack" bytes and the RFC 4034 NSEC sample from that file.
+
+`fixtures/responses.json` holds 48 real responses captured from Cloudflare and Google over DNS-over-HTTPS, at `cloudflare-dns.com` and `dns.google`, with EDNS and the DO bit set. Most use compressed names. They include A, AAAA, MX, TXT, NS, SOA, CAA, SRV, PTR, CNAME chains, DNSKEY, DS, RRSIG, NSEC, NSEC3, TLSA, SSHFP, NAPTR, HTTPS, HINFO, and NXDOMAIN responses. The HINFO responses are RFC 8482 answers to ANY queries.
 
 ## Upstream tests
 
-Upstream's `testEncoder` helper encodes a value, decodes it, re-encodes it, and also checks `encode.bytes`, `encodingLength`, and encoding into a caller's buffer at an offset. Our `roundTrip` helper checks that the decoded packet encodes to the same bytes, and that compressed and TCP-framed encodings decode to the same packet. `encode.bytes`, `encodingLength`, and the buffer-and-offset arguments aren't part of this API, so those assertions have no counterpart.
+Upstream's `testEncoder` helper encodes a value, decodes it, re-encodes it, and also checks `encode.bytes`, `encodingLength`, and encoding into a caller's buffer at an offset. Our `roundTrip` helper checks that the decoded packet encodes to the same bytes, and that compressed and TCP-framed encodings decode to the same packet. Those assertions have no counterpart, because `encode.bytes`, `encodingLength`, and the buffer-and-offset arguments aren't part of this API.
 
 | Upstream test         | Covered by                                     | Notes                                                                                                                |
 | --------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
@@ -44,7 +46,7 @@ Upstream's `testEncoder` helper encodes a value, decodes it, re-encodes it, and 
 
 ## Known upstream issues
 
-We couldn't reach GitHub's issue tracker while writing this package, so this list comes from reading dns-packet's source, its changelog and commit history, and its CVE. Each item has a test under `known upstream issues` in `dns-packet.conformance.ts`, and the oracle tests normalize or leave out the affected input instead of locking the upstream behavior in.
+We couldn't reach GitHub's issue tracker while writing this package. This list comes from dns-packet's source, its changelog and commit history, and its CVE. `dns-packet.conformance.ts` tests each item under `known upstream issues`. To avoid locking in the upstream behavior, the oracle tests normalize the affected input or leave it out.
 
 | Upstream behavior                                                                                                                                   | Our behavior                                                                   | Test                                                       |
 | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------- |
@@ -68,13 +70,13 @@ We couldn't reach GitHub's issue tracker while writing this package, so this lis
 
 ## Oracle tests
 
-`dns-packet.oracle.test.ts` runs dns-packet 5.6.1 next to this package. It translates dns-packet's object shape into ours (field renames, `Buffer` to `Uint8Array`, `UNKNOWN_<n>` to `TYPE<n>`) and canonicalizes IPv6 text on both sides, so the RFC 5952 difference above isn't compared.
+`dns-packet.oracle.test.ts` runs dns-packet 5.6.1 next to this package. It translates dns-packet's object shape into ours by renaming fields, converting `Buffer` to `Uint8Array`, and turning `UNKNOWN_<n>` into `TYPE<n>`. It also canonicalizes IPv6 text on both sides, so the test doesn't compare the RFC 5952 difference above.
 
 - For each captured response, both libraries decode to the same packet, and re-encoding gives the same bytes.
-- For a synthetic corpus covering every record type with a codec, every EDNS option with fields, mDNS bits, and non-IN classes, dns-packet decodes our output to the same packet, and re-encodes it to the same bytes. It also decodes our compressed output to the same packet.
+- dns-packet decodes our output to the same packet and re-encodes it to the same bytes, on a synthetic corpus. It also decodes our compressed output to the same packet. The corpus covers every record type with a codec, every EDNS option with fields, mDNS bits, and non-IN classes.
 - TCP-framed messages match `streamEncode` and `streamDecode`, including when the captured responses arrive in random chunks.
 
-`dns-packet.fuzz.oracle.test.ts` decodes mutated copies of the captured responses with both libraries and compares the packets whenever both decode one. It leaves out a packet if one of its names needs an escape or one of its questions has the QU bit set, because the two libraries decode those packets differently on purpose (see the table above).
+`dns-packet.fuzz.oracle.test.ts` decodes mutated copies of the captured responses with both libraries and compares the packets whenever both decode one. It leaves out a packet if one of its names needs an escape or one of its questions has the QU bit set, because the two libraries decode those packets differently on purpose, as the table above shows.
 
 ## Benchmarks
 

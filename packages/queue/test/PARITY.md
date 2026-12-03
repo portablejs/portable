@@ -1,8 +1,8 @@
 # Test parity
 
-Upstream suites: [p-limit 7.3.3 `test.js`](https://github.com/sindresorhus/p-limit/blob/main/test.js), [p-queue 10.0.0 `test/`](https://github.com/sindresorhus/p-queue/tree/main/test), [p-map 7.1.1 `test.js`](https://github.com/sindresorhus/p-map/blob/main/test.js), and [p-throttle 8.1.1 `tests/`](https://github.com/sindresorhus/p-throttle/tree/main/tests). Every test is listed below with the test that covers the same case, written as `describe > test` from the `*.conformance.ts` files. `oracle > ...` names a test in `queue.oracle.test.ts`, which runs the same plan through our package and the upstream library under fake timers and compares start order, start times, finish order, results, and errors.
+Upstream suites: [p-limit 7.3.3 `test.js`](https://github.com/sindresorhus/p-limit/blob/main/test.js), [p-queue 10.0.0 `test/`](https://github.com/sindresorhus/p-queue/tree/main/test), [p-map 7.1.1 `test.js`](https://github.com/sindresorhus/p-map/blob/main/test.js), and [p-throttle 8.1.1 `tests/`](https://github.com/sindresorhus/p-throttle/tree/main/tests). The tables below map each upstream test to our test for the same case, written as `describe > test` from the `*.conformance.ts` files. A test written as `oracle > ...` is in `queue.oracle.test.ts`. That file runs the same plan through our package and the upstream library under fake timers. It compares start order, start times, finish order, results, and errors.
 
-Most skipped tests belong to features this package leaves out on purpose. They are listed once under "Not built" and referenced by name in the tables. p-map 7.1 is mostly `pMapIterable`, `pMapSettled`, `pMapKeyed`, and the `pMapSkip` and `pMapStop` sentinels, so most of its rows are skipped.
+Most skipped tests belong to features this package leaves out on purpose. We list those features once under "Not built", and the tables refer to them by name. Most of p-map 7.1 is `pMapIterable`, `pMapSettled`, `pMapKeyed`, and the `pMapSkip` and `pMapStop` sentinels, so we skip most of its rows.
 
 ## Known upstream issues
 
@@ -26,33 +26,35 @@ Most skipped tests belong to features this package leaves out on purpose. They a
 ## Deliberate differences
 
 - `map` doesn't await promise items before calling `fn` (p-map does), and passes `{ index, signal }` instead of a bare index.
-- `map` doesn't call `return()` on an iterator whose `next()` threw, as `for...of` doesn't. With an already aborted signal it never opens the iterator, so there is nothing to close.
+- `map` doesn't call `return()` on an iterator whose `next()` threw, as `for...of` doesn't. If the signal is already aborted, `map` never opens the iterator and has nothing to close.
 - Invalid arguments throw at once instead of rejecting the returned promise.
 - After a task settles, the next task counts in `pending` at once and its function runs one microtask later, in the async context of its `add` call.
-- The rate limit starts a task as soon as the sliding window has room. p-throttle's strict mode spaces saturated calls `interval / limit` apart, so the oracle checks that every call starts no later than with p-throttle and that no window has more than `limit` starts.
+- The rate limit starts a task as soon as the sliding window has room. p-throttle's strict mode spaces saturated calls `interval / limit` apart. The oracle therefore checks that every call starts no later than with p-throttle, and that no window has more than `limit` starts.
 
 ## Not built
 
-- **events.** No events. The queue is a plain object, not an `EventTarget`. Each `add()` promise settles with its own task's result or error.
-- **timeout.** No `timeout` option. Pass `signal: AbortSignal.timeout(ms)` to `add`, or use `Timers.retry` with `timeout` inside the task (README).
-- **addAll.** No `addAll()`. Use `Promise.all(tasks.map((task) => queue.add(task)))`.
-- **setPriority.** No task ids or `setPriority()`. Abort the waiting task and add it again with the new priority.
-- **onEmpty.** No `onEmpty()`. `size` reads the waiting count, and `idle()` waits for waiting and running tasks.
-- **onSizeLessThan.** No `onSizeLessThan()`. It is mostly used for backpressure, and `Queue.map` reads its input only as slots free up.
-- **onPendingZero.** No `onPendingZero()`. `idle()` waits for waiting and running tasks.
-- **onError.** No `onError()`. Each `add()` promise rejects with its own task's error.
-- **rate-limit state.** No `isRateLimited`, `onRateLimit()`, or `onRateLimitCleared()`. The queue exposes `size` and `pending` only.
-- **fixed windows.** The rate limit is a sliding window only, the same as p-queue's and p-throttle's strict mode. There is no fixed-window mode and no `carryoverIntervalCount`.
-- **runningTasks.** No `runningTasks` or `isSaturated`. `pending`, `size`, and `concurrency` are readable.
-- **queueClass.** No `queueClass` or task ids. The priority queue is internal.
-- **pMapIterable.** No iterable output (`pMapIterable`). `map` resolves once with every result.
-- **pMapSettled.** No `pMapSettled` or `pMapSettledKeyed`. `stopOnError: false` reports every error, and `Promise.allSettled(items.map((item) => limit(() => fn(item))))` gives a result per item.
-- **pMapKeyed.** No `pMapKeyed`. Map `Object.entries(object)` and rebuild it with `Object.fromEntries`.
-- **pMapStop.** No `pMapStop`. Abort `options.signal` or throw to stop.
-- **pMapSkip.** No `pMapSkip`. Filter the results.
-- **weight.** No `weight` option. Each task counts as one start.
-- **onDelay.** No `onDelay`. `size` shows how many tasks wait.
-- **isEnabled.** No `isEnabled`. Call the function directly to bypass the limit.
+| Feature              | Left out                                                     | Instead                                                                                                                             |
+| -------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| **events**           | Events. The queue is a plain object, not an `EventTarget`.   | Each `add()` promise settles with its own task's result or error.                                                                   |
+| **timeout**          | The `timeout` option                                         | Pass `signal: AbortSignal.timeout(ms)` to `add`, or use `Timers.retry` with `timeout` inside the task, as the README shows.         |
+| **addAll**           | `addAll()`                                                   | Use `Promise.all(tasks.map((task) => queue.add(task)))`.                                                                            |
+| **setPriority**      | Task ids and `setPriority()`                                 | Abort the waiting task and add it again with the new priority.                                                                      |
+| **onEmpty**          | `onEmpty()`                                                  | `size` reads the waiting count. `idle()` waits for waiting and running tasks.                                                       |
+| **onSizeLessThan**   | `onSizeLessThan()`, which is mostly used for backpressure    | `Queue.map` reads its input only as slots free up.                                                                                  |
+| **onPendingZero**    | `onPendingZero()`                                            | `idle()` waits for waiting and running tasks.                                                                                       |
+| **onError**          | `onError()`                                                  | Each `add()` promise rejects with its own task's error.                                                                             |
+| **rate-limit state** | `isRateLimited`, `onRateLimit()`, and `onRateLimitCleared()` | The queue exposes `size` and `pending` only.                                                                                        |
+| **fixed windows**    | A fixed-window mode and `carryoverIntervalCount`             | The rate limit is a sliding window only, the same as p-queue's and p-throttle's strict mode.                                        |
+| **runningTasks**     | `runningTasks` and `isSaturated`                             | `pending`, `size`, and `concurrency` are readable.                                                                                  |
+| **queueClass**       | `queueClass` and task ids                                    | The priority queue is internal.                                                                                                     |
+| **pMapIterable**     | Iterable output (`pMapIterable`)                             | `map` resolves once with every result.                                                                                              |
+| **pMapSettled**      | `pMapSettled` and `pMapSettledKeyed`                         | `stopOnError: false` reports every error. `Promise.allSettled(items.map((item) => limit(() => fn(item))))` gives a result per item. |
+| **pMapKeyed**        | `pMapKeyed`                                                  | Map `Object.entries(object)` and rebuild it with `Object.fromEntries`.                                                              |
+| **pMapStop**         | `pMapStop`                                                   | Abort `options.signal` or throw to stop.                                                                                            |
+| **pMapSkip**         | `pMapSkip`                                                   | Filter the results.                                                                                                                 |
+| **weight**           | The `weight` option                                          | Each task counts as one start.                                                                                                      |
+| **onDelay**          | `onDelay`                                                    | `size` shows how many tasks wait.                                                                                                   |
+| **isEnabled**        | `isEnabled`                                                  | Call the function directly to bypass the limit.                                                                                     |
 
 ## Upstream tests
 
@@ -935,4 +937,10 @@ Most skipped tests belong to features this package leaves out on purpose. They a
 
 ## Benchmarks
 
-p-limit's `benchmark.js` times p-limit alone on simulated workloads with real delays, and p-queue's `bench.ts` times p-queue alone with and without priorities. Neither compares libraries. `queue.bench.ts` measures the overhead per task of `limit` and `create` against p-limit, p-queue, and `Promise.all` with no limit, of a queue with priorities and a shared signal against p-queue, and of `map` against p-map and p-limit's `map`. Each fails if the upstream library is more than 25% faster.
+p-limit's `benchmark.js` times p-limit alone on simulated workloads with real delays. p-queue's `bench.ts` times p-queue alone with and without priorities. Neither compares libraries. `queue.bench.ts` measures the overhead per task in three cases:
+
+- `limit` and `create` against p-limit, p-queue, and `Promise.all` with no limit
+- a queue with priorities and a shared signal against p-queue
+- `map` against p-map and p-limit's `map`
+
+Each benchmark fails if the upstream library is more than 25% faster.
