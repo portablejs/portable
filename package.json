@@ -24,7 +24,8 @@
     "changeset:version": "changeset version",
     "reserve": "node scripts/reserve.ts",
     "changeset:publish": "pnpm build && pnpm --filter './packages/*' exec zile publish:prepare && changeset publish && pnpm --filter './packages/*' exec zile publish:post",
-    "prepare": "vp config --no-agent"
+    "prepare": "vp config --no-agent",
+    "repo-defaults:update": "node repo-defaults/src/update.ts"
   },
   "devDependencies": {
     "@changesets/changelog-github": "catalog:",

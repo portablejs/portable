@@ -103,6 +103,7 @@ export default defineConfig({
       '**/package.json',
       '**/CHANGELOG.md',
       '.agents/**',
+      '.claude/**',
       'repo-defaults/**',
       '**/fixtures/**',
       // site/scripts/snippets.mjs formats the code blocks in these pages to 72 columns.
@@ -114,11 +115,18 @@ export default defineConfig({
     categories: { suspicious: 'error', perf: 'error' },
     jsPlugins: ['./tools/lint/src/plugin.ts', './repo-defaults/src/oxlint.ts'],
     options: { typeAware: true, typeCheck: true },
-    ignorePatterns: ['**/dist/**', '.agents/**', 'repo-defaults/**', '**/fixtures/**'],
+    ignorePatterns: [
+      '**/dist/**',
+      '.agents/**',
+      '.claude/**',
+      'repo-defaults/**',
+      '**/fixtures/**',
+    ],
     rules: {
       // Every if, else and loop body needs braces, so a reader always sees where the body ends.
       curly: ['error', 'all'],
       'no-console': 'error',
+      'defaults/comment-structure': 'warn',
       'portable/error-kind': 'error',
       'portable/import-extension': 'error',
       'portable/no-enum': 'error',
