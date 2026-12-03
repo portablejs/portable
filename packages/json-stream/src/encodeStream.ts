@@ -36,20 +36,21 @@ const chunkSize = 16384;
 const maxQuotedKeys = 1024;
 
 /**
- * Writes `value` as UTF-8 JSON text to a `ReadableStream`, resolving async values as it reaches
- * them. The output is the text `JSON.stringify` would produce for the resolved tree, so any
- * JSON parser can read it.
+ * Writes `value` as UTF-8 JSON text to a `ReadableStream`, and resolves async values as it reaches
+ * them. The output is the text that `JSON.stringify` would produce for the resolved tree. Any JSON
+ * parser can read it.
  *
- * - A promise or other thenable is replaced by what it resolves to.
- * - A function is called with no arguments and replaced by its return value, so work such as
- *   a database query starts only when the writer reaches it.
- * - A `ReadableStream` or async iterable is written as a JSON array of its values. A sync
- *   iterable, such as a generator or a `Set`, is not expanded.
+ * - Promises and other thenables are replaced by what they resolve to.
+ * - Functions are called with no arguments and replaced by their return value. Work such as a
+ *   database query then starts only when the writer reaches it.
+ * - Readable streams and async iterables are written as JSON arrays of their values. Sync
+ *   iterables, such as a generator or a `Set`, are not expanded.
  *
- * Text is written as far as the next unresolved value, then the stream pauses until that value
- * is ready, so a reader receives the start of the document before the slow parts finish.
- * Output is pulled: nothing is read from a nested stream until the reader asks for more.
- * Cancelling the output cancels nested streams and calls `return()` on nested iterators.
+ * The stream writes text as far as the next unresolved value and pauses until that value is
+ * ready. A reader therefore receives the start of the document before the slow parts finish.
+ * Because the output is pulled, nothing is read from a nested stream until the reader asks for
+ * more. Cancelling the output cancels nested streams and calls `return()` on nested iterators.
+ *
  * The stream is empty if the root resolves to `undefined` or a symbol, or is a function that
  * returns `undefined`. If a promise rejects, a function throws, or a nested stream errors, the
  * output fails with that error. The output fails with a `TypeError` on a circular structure or a

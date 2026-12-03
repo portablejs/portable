@@ -4,11 +4,13 @@ description: Collect, transform, split, and decompress Web Streams, with size li
 
 # Streams
 
-Packages that read or write large data use Web Streams: the `ReadableStream`, `WritableStream`, and `TransformStream` classes that `fetch` uses. You can pipe a `fetch` body through these transforms, and the output of a transform that emits bytes, such as `Compress.DecoderStream`, can be a `Response` body.
+Portable packages read and write large data with Web Streams. These are the same `ReadableStream`, `WritableStream`, and `TransformStream` classes that `fetch` uses. You can pipe a `fetch` body through the transforms below. If a transform emits bytes, as `Compress.DecoderStream` does, its output can be a `Response` body.
 
-- [streams](/packages/streams) collects a stream into bytes, text, or JSON with a size limit. It also has transforms such as `map`, `filter`, and `batch`.
+- [streams](/packages/streams) collects a stream into bytes, text, or JSON with a size limit.
 - [lines](/packages/lines) splits bytes or text into lines.
-- [compress](/packages/compress) compresses and decompresses gzip and deflate with the platform's `CompressionStream` and `DecompressionStream`, and limits how much a decompression may produce.
+- [compress](/packages/compress) compresses and decompresses gzip and deflate.
+
+[streams](/packages/streams) also has transforms such as `map`, `filter`, and `batch`. [compress](/packages/compress) uses the platform's `CompressionStream` and `DecompressionStream`, and it limits how much a decompression may produce.
 
 ## Read a request body with a limit
 
@@ -58,4 +60,4 @@ await lines.pipeTo(
 );
 ```
 
-With `maxBytes`, the decoder fails with `MaxBytesError` once the output exceeds 1 GB, so a small file that decompresses to many gigabytes can't exhaust memory.
+If a small file decompresses to many gigabytes, `maxBytes` keeps it from exhausting memory. The decoder fails with `MaxBytesError` once the output exceeds 1 GB.

@@ -8,7 +8,7 @@ All modern JavaScript runtimes include a rich set of web APIs. We no longer need
 
 Many packages are already written this way and solve common use cases. Portable packages are built to fill in the gaps. The tables below list a package for each task, from Portable or from another project.
 
-Before we list a package from another project, we check that its main entry point runs in Chromium; in workerd, Cloudflare's Workers runtime, with the `nodejs_compat` flag off; and in Node, Bun, and Deno.
+We check each package from another project before we list it. Its main entry point must run in Chromium, workerd, Node, Bun, and Deno. We run workerd, Cloudflare's Workers runtime, with the `nodejs_compat` flag off.
 
 If you have a use case that isn't covered here or could use a better package, please [drop a note](https://github.com/portablejs/portable/issues/new).
 
@@ -27,7 +27,7 @@ If you have a use case that isn't covered here or could use a better package, pl
 | Stream a zip file as a `Response` | [client-zip](https://www.npmjs.com/package/client-zip) |
 | Read or write tar archives | [modern-tar](https://www.npmjs.com/package/modern-tar)<sup>1</sup>, [@remix-run/tar-parser](https://www.npmjs.com/package/@remix-run/tar-parser), [multitars](https://www.npmjs.com/package/multitars), or [nanotar](https://www.npmjs.com/package/nanotar) |
 
-<sup>1</sup> The `modern-tar/fs` subpath packs and unpacks directories with `node:fs`, so it doesn't run in browsers or in Workers without `nodejs_compat`.
+<sup>1</sup> The `modern-tar/fs` subpath doesn't run in browsers or in Workers without `nodejs_compat`, because it packs and unpacks directories with `node:fs`.
 
 ## Encodings and text
 
@@ -89,11 +89,11 @@ If you have a use case that isn't covered here or could use a better package, pl
 
 <sup>2</sup> The @remix-run packages come from Remix 3. The remix package also re-exports each of them under a subpath, such as `remix/headers` for @remix-run/headers and `remix/router` for @remix-run/fetch-router.
 
-<sup>3</sup> The `@remix-run/response/compress` subpath imports `node:zlib`, so it doesn't run in browsers or in Workers without `nodejs_compat`.
+<sup>3</sup> The `@remix-run/response/compress` subpath doesn't run in browsers or in Workers without `nodejs_compat`, because it imports `node:zlib`.
 
 <sup>4</sup> To serve a large file, pass a `LazyFile` to `createFileResponse` from `@remix-run/response/file`.
 
-<sup>5</sup> Some unstorage drivers, such as `unstorage/drivers/fs`, import `node:*` modules, so they don't run in browsers or in Workers without `nodejs_compat`.
+<sup>5</sup> Some unstorage drivers don't run in browsers or in Workers without `nodejs_compat`, because they import `node:*` modules. `unstorage/drivers/fs` is one of them.
 
 ## Crypto and auth
 
@@ -143,7 +143,7 @@ If you have a use case that isn't covered here or could use a better package, pl
 | Typed RPC over workers, windows, WebSocket, and HTTP | [@portable/rpc](/packages/rpc) |
 | Send Web Push notifications | [@portable/web-push](/packages/web-push) |
 
-<sup>1</sup> crossws has an adapter for each server runtime, such as `crossws/adapters/cloudflare` and `crossws/adapters/node`, so import the one for the runtime you deploy to.
+<sup>1</sup> crossws has an adapter for each server runtime, such as `crossws/adapters/cloudflare` and `crossws/adapters/node`. Import the one for the runtime you deploy to.
 
 ## Events, concurrency, and timing
 

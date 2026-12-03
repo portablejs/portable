@@ -1,6 +1,6 @@
 # @portable/mime-headers
 
-Reads and writes email header values: encoded-words (RFC 2047), folding (RFC 5322), parameters with RFC 2231 encoding, and address lists. Runs in browsers, Cloudflare Workers, Node 24+, Bun, and Deno.
+Reads and writes email header values. Use it for a subject in any language or a list of addresses. It handles encoded-words (RFC 2047), folding (RFC 5322), parameters with RFC 2231 encoding, and address lists. Runs in browsers, Cloudflare Workers, Node 24+, Bun, and Deno.
 
 Replaces the header functions of [libmime](https://www.npmjs.com/package/libmime), [addressparser](https://www.npmjs.com/package/addressparser) (now `nodemailer/lib/addressparser`), and [email-addresses](https://www.npmjs.com/package/email-addresses).
 
@@ -32,7 +32,7 @@ MimeHeaders.parseHeaders('Subject: Tere\r\n õhtust\r\nTo: mari@example.com\r\n\
 
 ## API
 
-Functions come in pairs. `encode*` and `decode*` convert text to encoded-words and back, and `parse*` and `format*` read structured values from header text and write them back. Every function that takes text also takes a `Uint8Array`, which it reads as UTF-8.
+`encode*` and `decode*` convert text to encoded-words and back. `parse*` and `format*` read and write structured values. Every function that takes text also takes a `Uint8Array`, read as UTF-8.
 
 | Export                                 | Takes                                       | Returns                                                                                                                                                                             |
 | -------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -50,13 +50,15 @@ Functions come in pairs. `encode*` and `decode*` convert text to encoded-words a
 | `InvalidInputError`                    |                                             | thrown by `parseAddresses` and `parseMailboxes` in strict mode and by `formatValue` and `formatAddresses`                                                                           |
 | `MaxLengthError`                       |                                             | thrown by `parseHeaders` when the header block is longer than `maxLength`. The error stores the limit in `maxLength`.                                                               |
 
-`parseHeaders` unfolds and trims each value and leaves its encoded words as they are, so pass the value to `decodeWords` or `parseAddresses`. It stops at the first empty line and skips a line without a colon.
+`parseHeaders` stops at the first empty line and skips a line without a colon. It unfolds and trims each value but leaves its encoded words as they are. To decode them, pass the value to `decodeWords` or `parseAddresses`.
 
-`decodeWords` joins encoded words separated only by whitespace, and decodes adjacent words in the same charset together, so a character split across two words still decodes. It decodes the charset with `TextDecoder`, and reads the text as UTF-8 if `TextDecoder` doesn't know the label, such as `utf-7`. It never throws.
+`decodeWords` decodes a character split across two encoded words. It reads the text as UTF-8 if `TextDecoder` doesn't know the charset, as with `utf-7`. It never throws.
 
-`parseValue` lowercases parameter names, joins RFC 2231 sections (`name*0*`, `name*1*`), decodes their charset, and decodes encoded words in plain values. When a parameter has both forms, `parseValue` uses the RFC 2231 one (RFC 6266 section 4.3). `formatValue` quotes values that need it and writes values outside printable ASCII, or ones that look like encoded words, as UTF-8 RFC 2231 sections. A plain value of 75 characters or more is split into numbered sections. `formatValue` throws `InvalidInputError` if `value` has a character outside printable ASCII or a parameter name isn't a token. `parseValue` keeps the case of a parameter value, so compare the value case-insensitively.
+`parseValue` lowercases parameter names and joins RFC 2231 sections, such as `name*0*` and `name*1*`. It decodes their charset, and it decodes encoded words in plain values. If a parameter has both forms, `parseValue` uses the RFC 2231 one, as RFC 6266 section 4.3 says. It keeps the case of parameter values. Compare them case-insensitively.
 
-`parseAddresses` reads RFC 5322 address lists with the obsolete syntax, RFC 6532 UTF-8, comments, groups, and encoded-word names. In the default mode it never throws and reads malformed input the way mail clients do: an unquoted name split by a comma is joined back, anything before a stray `<` is dropped, and text around the address becomes the name. A quoted string is never searched for an address. With `strict: true` it throws `InvalidInputError` for anything RFC 5322 doesn't allow.
+`formatValue` quotes values that need it. It writes a value as UTF-8 RFC 2231 sections if the value is outside printable ASCII or looks like an encoded word. It splits a plain value of 75 characters or more into numbered sections. It throws `InvalidInputError` if `value` has a character outside printable ASCII or a parameter name isn't a token.
+
+`parseAddresses` reads RFC 5322 address lists, including the obsolete syntax, UTF-8 (RFC 6532), comments, groups, and encoded-word names. By default it never throws and reads malformed input the way mail clients do. With `strict: true` it throws `InvalidInputError` for anything RFC 5322 doesn't allow.
 
 ## Options
 
@@ -85,31 +87,53 @@ Each function throws `RangeError` for an option outside its range, such as a `li
 
 ## Why use this over libmime, addressparser, and email-addresses
 
-It has no dependencies outside `@portable/*`. It takes and returns plain strings and `Uint8Array`s, and decodes charsets with `TextDecoder` instead of bundling iconv-lite. `parseAddresses` replaces both addressparser and email-addresses, with a lenient mode for mail as it arrives and a strict mode that validates RFC 5322.
+It uses plain strings and `Uint8Array`s. It decodes charsets with `TextDecoder` instead of bundling iconv-lite. `parseAddresses` replaces both addressparser and email-addresses.
 
-- In the benchmarks on Node 24, `parseAddresses` was 2.4× faster than addressparser and 56× faster than email-addresses (24× in strict mode). Against libmime, `fold` was 7.7× faster than `foldLines` and `parseHeaders` was 3.7× faster than `decodeHeaders`, while `encodeWords` was 2.7× faster and `formatValue` was 2.2× faster. `decodeWords` was 1.9× faster on Q words and 1.4× faster on B words, and `parseValue` was 1.5× faster. `encodeWord` wrote B words as fast as libmime. `Buffer` and `TextDecoder` decode a single B word 3× faster than `decodeWords`, which also finds the words in the text and joins characters split across them.
-- `parseAddresses` reads an address hidden in a quoted local part, such as `"evil@evil.com x"@good.com`, as the quoted local part at good.com. addressparser before nodemailer 7.0.7 sent it to evil.com (GHSA-mm7p-fcc7-pg87), and 10.2.1 still moves a quoted display name that contains "@" into the address.
-- `parseAddresses` never takes the address from a comment: `(evil@evil.com) Name <good@good.com>` parses to `good@good.com`. nodemailer fixed this in 10.1.4.
-- `encodeWords` encodes text that looks like an encoded word, so a reader can't decode a subject the sender didn't encode. libmime 5.5.1 leaves it as is.
-- `encodeWord` keeps every astral character whole when it splits B words. libmime 5.4.9 turns a character outside the emoji block into two U+FFFD.
-- `formatAddresses` encodes a CRLF in a name and throws `InvalidInputError` for an address that would parse back as a different address, so a header can't be split into two.
-- Every function runs in linear time on hostile input, and the tests check this with 45 adversarial inputs.
-- libmime's `encodeWord` writes one word unless you give it a length, but this package's `encodeWord` limits words to 75 characters by default. If you passed libmime a length of 0, pass `wordLength: Infinity`.
+On Node 24, `parseAddresses` was 2.4× faster than addressparser and 56× faster than email-addresses, or 24× in strict mode. Against libmime, `fold` was 7.7× faster and `parseHeaders` was 3.7× faster. `encodeWords` was 2.7× faster, `formatValue` 2.2×, `parseValue` 1.5×, and `decodeWords` 1.4× to 1.9×. `encodeWord` was as fast for B words.
+
+The package also handles these attacks and bugs.
+
+`parseAddresses` reads `"evil@evil.com x"@good.com` as an address at good.com. addressparser before nodemailer 7.0.7 sent it to evil.com (GHSA-mm7p-fcc7-pg87). Version 10.2.1 still moves a quoted display name with "@" into the address. `parseAddresses` also never takes the address from a comment: `(evil@evil.com) Name <good@good.com>` parses to `good@good.com`. nodemailer fixed this in 10.1.4.
+
+`encodeWords` encodes text that looks like an encoded word. A reader then can't decode a subject the sender didn't encode. libmime 5.5.1 leaves such text as it is.
+
+`encodeWord` keeps every astral character whole when it splits B words. libmime 5.4.9 turns a character outside the emoji block into two U+FFFD.
+
+`formatAddresses` encodes a CRLF in a name. It throws `InvalidInputError` if an address would parse back as a different address. Neither can split a header into two.
+
+Every function runs in linear time on hostile input. The tests check this with 45 adversarial inputs.
+
+Differences from libmime:
+
+- `encodeWord` limits words to 75 characters by default, where libmime writes one word.
+- If you passed libmime a length of 0, pass `wordLength: Infinity`.
 - In a Q word, `encodeWord` writes a trailing space as `_`, where libmime writes `=20`.
 - `encodeWords` encodes words that contain control characters. libmime leaves them as they are.
-- libmime's `encodeWords` takes bytes in another charset, and `encodeWords` reads a `Uint8Array` as UTF-8, so decode such bytes with `TextDecoder` first.
-- `fold` allows a line of exactly `lineLength`, where libmime's `foldLines` keeps its lines one character shorter. `fold` never breaks in front of trailing whitespace, which would leave a line of only whitespace.
-- libmime's `decodeHeaders` lowercases names, collapses the whitespace left by each fold to one space, and groups values by name. `parseHeaders` keeps the case of names and the whitespace, and returns a list in order, so lowercase the names yourself to group them.
-- libmime's `parseHeaderValue` returns the decoded parameters in `decodedParams`. `parseValue` has no `decodedParams`, because it decodes every parameter in `params`.
+- libmime's `encodeWords` takes bytes in another charset. `encodeWords` reads a `Uint8Array` as UTF-8, so decode other bytes with `TextDecoder` first.
+- `fold` allows a line of exactly `lineLength`. libmime's `foldLines` keeps its lines one character shorter.
+- `fold` never breaks in front of trailing whitespace, because that would leave a line of only whitespace.
+- libmime's `decodeHeaders` lowercases names, collapses the whitespace from each fold to one space, and groups values by name.
+- `parseHeaders` keeps the case of names and the whitespace, and it returns a list in order. To group the values, lowercase the names yourself.
+- libmime's `parseHeaderValue` returns the decoded parameters in `decodedParams`. `parseValue` decodes every parameter in `params` instead.
 - Unlike libmime's `parseHeaderValue`, `parseValue` reads a backslash as an escape only inside quotes.
-- `formatValue` throws `InvalidInputError` for a control character in the value or a parameter name, where libmime 5.5's `buildHeaderValue` drops it. It marks every section of an encoded value with `*`.
+- libmime 5.5's `buildHeaderValue` drops a control character in the value or a parameter name. `formatValue` throws `InvalidInputError` for it.
+- `formatValue` marks every section of an encoded value with `*`.
 - libmime's `encodeFlowed`, `decodeFlowed`, `detectMimeType`, and `charset` functions are not in this package.
+
+Differences from addressparser and email-addresses:
+
 - `parseAddresses` decodes the encoded words in names. addressparser and email-addresses return them encoded.
-- `parseAddresses` drops quotes a local part doesn't need, inside angle brackets as well, so `<"user"@example.com>` gives `user@example.com`. It keeps whitespace inside a quoted name, where email-addresses collapses it.
-- When malformed input can be read two ways, `parseAddresses` takes the first complete address and makes the rest the name: `<x@evil.com @good.com>` gives `x@evil.com` named `@good.com`, where addressparser returns the whole value. `PARITY.md` lists each case.
-- email-addresses' `parseAddressList` and `parseOneAddress` return `null` for invalid input, and `parseAddresses` with `strict: true` throws `InvalidInputError`. There is no single-address function, so check that the result has one entry.
-- Strict mode accepts the obsolete syntax RFC 5322 says to read, such as `H.P. Lovecraft <a@b.c>`, and UTF-8 (RFC 6532). email-addresses' `strict` refuses the first and needs `rfc6532: true` for the second. `parseAddresses` has no equivalent of email-addresses' `rejectTLD`, `atInDisplayName`, `commaInDisplayName`, or `addressListSeparator` options.
-- email-addresses returns `local` and `domain` fields, and `parseAddresses` returns only `address`, so split it at its last `@`. There is no IDN conversion: `user@münchen.de` stays as written.
+- `parseAddresses` drops quotes that a local part doesn't need, also inside angle brackets. `<"user"@example.com>` gives `user@example.com`.
+- `parseAddresses` keeps whitespace inside a quoted name, where email-addresses collapses it.
+- If malformed input can be read two ways, `parseAddresses` takes the first complete address and makes the rest the name. `PARITY.md` lists each case.
+- For example, `<x@evil.com @good.com>` gives `x@evil.com` named `@good.com`, where addressparser returns the whole value.
+- For invalid input, email-addresses' `parseAddressList` and `parseOneAddress` return `null`. `parseAddresses` with `strict: true` throws `InvalidInputError`.
+- There is no single-address function. Check that the result has one entry.
+- Strict mode accepts the obsolete syntax that RFC 5322 says to read, such as `H.P. Lovecraft <a@b.c>`. email-addresses' `strict` refuses it.
+- Strict mode accepts UTF-8 (RFC 6532). email-addresses needs `rfc6532: true` for it.
+- `parseAddresses` has no equivalent of email-addresses' `rejectTLD`, `atInDisplayName`, `commaInDisplayName`, or `addressListSeparator` options.
+- email-addresses returns `local` and `domain` fields. `parseAddresses` returns only `address`, which you can split at its last `@`.
+- `parseAddresses` doesn't convert IDNs, so `user@münchen.de` stays as written.
 
 <!-- bench:start -->
 <table>

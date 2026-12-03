@@ -5,10 +5,10 @@
 export type Policy = 'none' | 'quarantine' | 'reject';
 
 /**
- * A DMARC Policy Record, with the defaults of RFC 9989 section 4.7 filled in. Invalid `adkim`,
- * `aspf`, `t`, `psd`, and `fo` values are replaced by their defaults. If any policy tag is invalid,
- * `p` is `'none'` and the subdomain policies are left out. Such a record applies only when `rua`
- * is valid. Unknown and historic tags such as `pct` and `ri` are left out.
+ * A DMARC Policy Record, with the defaults of RFC 9989 section 4.7 filled in. If an `adkim`,
+ * `aspf`, `t`, `psd`, or `fo` value is invalid, the record holds its default. If any policy tag is
+ * invalid, the record leaves out the subdomain policies and sets `p` to `'none'`. Such a record
+ * applies only when `rua` is valid. Parsing drops unknown and historic tags such as `pct` and `ri`.
  */
 export type Record = {
   /** The TXT record as published, with its strings joined. */

@@ -66,10 +66,10 @@ export declare namespace StripStream {
 
 /**
  * A `TransformStream` that removes the EXIF and XMP metadata from a JPEG, PNG, WebP, HEIC, or AVIF
- * file, as `strip` does. A JPEG or PNG is written out as it arrives, and the stream holds at most
- * one metadata segment or chunk. A WebP is held whole, because its RIFF header and `VP8X` flags
- * come before the chunks that change them. A HEIC or AVIF is held up to the end of its `meta` box,
- * and the rest is written out as it arrives.
+ * file, as `strip` does. The stream writes out a JPEG or PNG as it arrives and holds at most one
+ * metadata segment or chunk. It holds a WebP whole, because the RIFF header and `VP8X` flags come
+ * before the chunks that change them. It holds a HEIC or AVIF up to the end of its `meta` box and
+ * writes out the rest as it arrives.
  *
  * @example
  * ```ts

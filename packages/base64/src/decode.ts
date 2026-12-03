@@ -5,14 +5,16 @@ import { InvalidInputError, TruncatedError } from './errors.js';
 /**
  * How `decode` treats input that is not canonical base64.
  *
- * - `'loose'`: `Uint8Array.fromBase64` with `lastChunkHandling: 'loose'`. ASCII whitespace is
- *   skipped and padding is optional. `decode` throws `InvalidInputError` for any other character
- *   outside the alphabet and for data after the padding. It throws `TruncatedError` for one
- *   leftover character (`'YWJjZ'`) or a single `=` where two are needed (`'YQ='`).
- * - `'strict'`: as `'loose'`, but padding is required and the unused bits before it must be zero.
- * - `'mime'`: RFC 2045 §6.8. Every character outside the alphabet is skipped, both alphabets are
- *   accepted, each `=` ends a segment, and data after `=` is decoded as a new segment. A single
- *   character left over at the end is dropped. Nothing throws.
+ * - `'loose'` decodes as `Uint8Array.fromBase64` does with `lastChunkHandling: 'loose'`. It skips
+ *   ASCII whitespace, and padding is optional. `decode` throws `InvalidInputError` for any other
+ *   character outside the alphabet and for data after the padding. It throws `TruncatedError` if
+ *   one character is left over, as in `'YWJjZ'`, or if a single `=` stands where two are needed,
+ *   as in `'YQ='`.
+ * - `'strict'` works as `'loose'` does, but padding is required and the unused bits before it must
+ *   be zero.
+ * - `'mime'` follows RFC 2045 §6.8. It skips every character outside the alphabet and accepts both
+ *   alphabets. It ends a segment at each `=` and decodes the data after it as a new segment. It
+ *   drops a single character left over at the end, and it never throws.
  */
 export type Mode = 'loose' | 'strict' | 'mime';
 

@@ -1,6 +1,8 @@
 # @portable/sockets
 
-TCP and TLS client sockets with the shape of the [WinterTC Sockets API](https://sockets-api.proposal.wintertc.org/), the API of `connect` from `cloudflare:sockets`. The main entry exports only types. [@portable/smtp](https://portablejs.com/packages/smtp) and other protocol clients take a `connect` function of type `Sockets.Connect` instead of opening sockets themselves. `@portable/sockets/node` has a `connect` built on `node:net` and `node:tls`, so the same client runs in Cloudflare Workers, Node 24+, Bun, and Deno.
+Opens TCP and TLS client connections. Workers have their own socket API and Node has another, so a protocol client usually has to pick one. With this package, the same client runs in Cloudflare Workers, Node 24+, Bun, and Deno.
+
+Both runtimes get the shape of the [WinterTC Sockets API](https://sockets-api.proposal.wintertc.org/), which `connect` from `cloudflare:sockets` already implements. The main entry exports only types. Protocol clients such as [@portable/smtp](https://portablejs.com/packages/smtp) take a `Sockets.Connect` function. `@portable/sockets/node` has a `connect` built on `node:net` and `node:tls`.
 
 Replaces [@arrowood.dev/socket](https://www.npmjs.com/package/@arrowood.dev/socket).
 
@@ -45,14 +47,16 @@ await greeting(connect, 'mx.example.com');
 
 ### `connect(address, options)`
 
-Imported from `@portable/sockets/node`. Opens a connection to `address` (`{ hostname, port }`) and returns a `Socket` at once. Deno and Bun run it through their `node:net` and `node:tls`. It throws a `TypeError` when `address` isn't an object, `hostname` isn't a non-empty string, `port` isn't a number, or `allowHalfOpen` isn't a boolean. It throws a `RangeError` when `port` isn't an integer from 0 to 65535 or `secureTransport` is unknown.
+Imported from `@portable/sockets/node`. Opens a connection to `address`, which is `{ hostname, port }`, and returns a `Socket` at once. Deno and Bun run it through their `node:net` and `node:tls`.
+
+It throws a `TypeError` when `address` isn't an object, `hostname` isn't a non-empty string, `port` isn't a number, or `allowHalfOpen` isn't a boolean. It throws a `RangeError` when `port` isn't an integer from 0 to 65535 or `secureTransport` is unknown.
 
 | Option            | Description                                                                                                              |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | `secureTransport` | `'off'` for plain TCP, `'on'` for TLS from the start, or `'starttls'` for plain TCP that `startTls()` can upgrade.       |
 | `allowHalfOpen`   | When `false`, the writable side closes as soon as the peer ends its side. When `true`, it stays open until you close it. |
 
-With `secureTransport: 'on'` and after `startTls()`, `connect` checks the server certificate against Node's bundled root certificates and the hostname. It also sends the hostname as SNI unless the hostname is an IP address.
+For TLS, `connect` checks the server certificate against Node's bundled root certificates and the hostname. It sends the hostname as SNI unless the hostname is an IP address.
 
 The socket has these members:
 
@@ -67,7 +71,7 @@ The socket has these members:
 | `upgraded`                | Whether `startTls()` was called on this socket.                                                                                                                                                                                                                                                                                           |
 | `[Symbol.asyncDispose]()` | Calls `close()` and ignores its rejection, so `await using socket = connect(address, options)` closes the socket at the end of the scope without throwing. It exists only where the runtime has `Symbol.asyncDispose`.                                                                                                                    |
 
-`connect` has no timeout, so `opened` can stay pending for minutes when the host drops the connection attempt. To limit how long it takes, race `opened` with a timer and close the socket if the timer fires first:
+`connect` has no timeout. If the host drops the connection attempt, `opened` can stay pending for minutes. To limit how long it takes, race `opened` with a timer and close the socket if the timer fires first:
 
 ```ts
 import { connect } from '@portable/sockets/node';
@@ -104,15 +108,15 @@ const connect = create({ ca: await readFile('internal-ca.pem', 'utf8') });
 
 ### Differences between runtimes
 
-The Sockets API leaves some behavior open, and workerd, the Workers runtime, differs from this package's Node adapter in these cases. If your code runs on both, don't rely on either behavior.
+The Sockets API leaves some behavior open. In these cases, workerd, the Workers runtime, differs from the Node adapter. If your code runs on both, don't rely on either behavior.
 
-- When you close the writable side first and then read to the end, `closed` resolves in Node. In workerd it stays pending until you call `close()`. Call `close()` when you are done with a socket.
-- When a connection is refused, Node rejects `opened` before `closed`, and workerd rejects `closed` first. Both reject.
+- Say you close the writable side and then read to the end. `closed` then resolves in Node, but in workerd it stays pending until you call `close()`. Call `close()` when you are done with a socket.
+- When a connection is refused, Node rejects `opened` before `closed`. workerd rejects `closed` first. Both reject.
 - A read after `close()` is done in Node and rejects in workerd.
 - With `allowHalfOpen: true`, workerd delivered no bytes when the peer wrote and then immediately ended its side.
-- workerd resolved `closed` for a connection reset by the peer, where Node rejects it with `ECONNRESET`.
+- workerd resolved `closed` for a connection reset by the peer. Node rejects it with `ECONNRESET`.
 
-These were seen in workerd under Miniflare, which connects through a local proxy. Cloudflare's own network may behave differently.
+We saw these in workerd under Miniflare, which uses a local proxy. Cloudflare's network may differ.
 
 ## Types
 
@@ -127,11 +131,15 @@ These were seen in workerd under Miniflare, which connects through a local proxy
 
 ## Why use this over @arrowood.dev/socket
 
-- `startTls()` verifies the server certificate and sends SNI. @arrowood.dev/socket wraps the plain socket in `new tls.TLSSocket(socket)`, which does neither, so a STARTTLS connection accepts any certificate.
-- `opened` resolves after the connection and the TLS handshake, as the Sockets API specifies. @arrowood.dev/socket has no `opened`.
-- `close()` closes both sides at once. @arrowood.dev/socket calls `end()`, which only ends this side, so its readable still receives what the peer sends after `close()`.
-- `allowHalfOpen` is a required option. @arrowood.dev/socket defaults it to `true`, while the Sockets API and `cloudflare:sockets` default to `false`.
-- It is an ES module with no dependencies outside `@portable/*`, and its tests run in Deno and Bun as well as Node.
+`startTls()` verifies the server certificate and sends SNI. @arrowood.dev/socket does neither, so its STARTTLS connections accept any certificate.
+
+`opened` resolves after the connection and the TLS handshake. @arrowood.dev/socket has no `opened`.
+
+`close()` closes both sides at once. @arrowood.dev/socket only ends this side, so its readable still receives data after `close()`.
+
+`allowHalfOpen` is a required option. @arrowood.dev/socket defaults it to `true`, but the Sockets API and `cloudflare:sockets` default it to `false`.
+
+This package is an ES module, and its tests run in Deno and Bun as well as Node.
 
 <!-- bench:start -->
 <table>

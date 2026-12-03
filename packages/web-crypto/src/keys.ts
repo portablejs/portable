@@ -92,9 +92,10 @@ export declare namespace publicKeyOf {
 /**
  * Returns the public key of an extractable private key: Ed25519, X25519, ECDSA, ECDH, or RSA. The
  * public key can verify what the private key signs and encrypt what it decrypts. It is extractable
- * and has the same `algorithm`. Its usages are the public counterparts of the private key's usages:
- * `sign` becomes `verify`, `decrypt` becomes `encrypt`, and `unwrapKey` becomes `wrapKey`. Other
- * usages are dropped, so the public key of an ECDH private key has no usages.
+ * and has the same `algorithm`. Its usages are the public counterparts of the private key's
+ * usages. `publicKeyOf` maps `sign` to `verify`, `decrypt` to `encrypt`, and `unwrapKey` to
+ * `wrapKey`, and it drops other usages. The public key of an ECDH private key therefore has no
+ * usages.
  *
  * @example
  * ```ts

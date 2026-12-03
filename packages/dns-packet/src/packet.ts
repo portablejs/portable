@@ -370,10 +370,11 @@ export declare namespace decode {
 }
 
 /**
- * Decodes a DNS message from its wire format. Compression pointers are followed, and each must
- * point backwards, so a pointer loop can't hang the decoder. Bytes after the message are ignored.
- * Throws `TruncatedError` when the input ends early (with `framing: 'tcp'`, also when the whole
- * message hasn't arrived yet) and `InvalidInputError` for malformed input.
+ * Decodes a DNS message from its wire format. `decode` follows compression pointers and requires
+ * each one to point backwards, so a pointer loop can't hang the decoder. Bytes after the message
+ * are ignored. Throws `TruncatedError` when the input ends early. With `framing: 'tcp'`, it also
+ * throws `TruncatedError` when the whole message hasn't arrived yet. Throws `InvalidInputError`
+ * for malformed input.
  *
  * @example
  * ```ts

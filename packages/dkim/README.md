@@ -1,6 +1,6 @@
 # @portable/dkim
 
-Signs and verifies DKIM signatures (RFC 6376), with RSA and Ed25519 keys (RFC 8463) and the algorithm rules of RFC 8301. Runs in browsers, Cloudflare Workers, Node 24+, Bun, and Deno.
+Signs and verifies DKIM signatures on email. The usual DKIM libraries need Node's crypto and streams, so they don't run in Workers or browsers. This one supports RSA and Ed25519 keys, following RFC 6376, RFC 8301, and RFC 8463. Runs in browsers, Cloudflare Workers, Node 24+, Bun, and Deno.
 
 Replaces the DKIM parts of [mailauth](https://www.npmjs.com/package/mailauth) and the DKIM signer of [nodemailer](https://www.npmjs.com/package/nodemailer).
 
@@ -28,11 +28,11 @@ for (const r of results) {
 }
 ```
 
-`field + message` works only when `message` is a string. `sign` reads a stream to the end, so the stream can't be sent afterwards. To sign a stream or bytes, read the message into bytes with `Streams.toBytes` from [@portable/streams](https://portablejs.com/packages/streams), sign the bytes, and send `Bytes.concat([new TextEncoder().encode(field), bytes])`, as the [@portable/mail](https://portablejs.com/packages/mail) README shows.
+A message is a `ReadableStream<Uint8Array>`, a `Uint8Array`, or a string, which is encoded as UTF-8. Both functions read a bare LF line end as CRLF. A message stored with LF line ends therefore signs and verifies the same as one with CRLF.
 
-A message is a `ReadableStream<Uint8Array>`, a `Uint8Array`, or a string, which is encoded as UTF-8. Bare LF line ends are read as CRLF, so a message stored with LF line ends signs and verifies the same as one with CRLF.
+`field + message` works only when `message` is a string. `sign` reads a stream to the end, which means you can't send the stream afterwards. To sign a stream or bytes, first read the message into bytes with `Streams.toBytes` from [@portable/streams](https://portablejs.com/packages/streams). Then sign the bytes and send `Bytes.concat([new TextEncoder().encode(field), bytes])`. The [@portable/mail](https://portablejs.com/packages/mail) README shows this.
 
-In Node, `node:dns/promises` works as the resolver and uses the system's DNS servers:
+In Node, you can use `node:dns/promises` as the resolver to use the system's DNS servers:
 
 ```ts
 import dns from 'node:dns/promises';
@@ -42,7 +42,7 @@ await Dkim.verify(message, { resolver: dns });
 
 ## Signing
 
-`sign` resolves to the DKIM-Signature field, ending in CRLF, to put above the message's other fields. It always writes `t=` and never `l=`, and folds lines at 76 characters.
+`sign` resolves to the DKIM-Signature field, ending in CRLF. Put it above the message's other fields. `sign` always writes `t=` and never writes `l=`. It folds lines at 76 characters.
 
 | Option             | Default                | Description                                                                                                                                                                                                                                                                                                                                                                                        |
 | ------------------ | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -57,13 +57,13 @@ await Dkim.verify(message, { resolver: dns });
 | `hasher`           | WebCrypto              | Creates the body hash. See [Crypto](#crypto).                                                                                                                                                                                                                                                                                                                                                      |
 | `signal`           | none                   | Stops reading the message, and `sign` rejects with `signal.reason`.                                                                                                                                                                                                                                                                                                                                |
 
-The default `headers` are From, Sender, Reply-To, Subject, Date, Message-ID, To, Cc, MIME-Version, Content-Type, Content-Transfer-Encoding, Content-ID, Content-Description, Resent-Date, Resent-From, Resent-Sender, Resent-To, Resent-Cc, Resent-Message-ID, In-Reply-To, References, List-Id, List-Help, List-Unsubscribe, List-Subscribe, List-Post, List-Owner, List-Archive, and BIMI-Selector. Each name appears once, so the default doesn't over-sign. List a name twice, such as `From`, to over-sign it.
+The default `headers` are From, Sender, Reply-To, Subject, Date, Message-ID, To, Cc, MIME-Version, Content-Type, Content-Transfer-Encoding, Content-ID, Content-Description, Resent-Date, Resent-From, Resent-Sender, Resent-To, Resent-Cc, Resent-Message-ID, In-Reply-To, References, List-Id, List-Help, List-Unsubscribe, List-Subscribe, List-Post, List-Owner, List-Archive, and BIMI-Selector. Each name appears once, so the default doesn't over-sign. To over-sign a field such as `From`, list its name twice.
 
-`sign` throws a `TypeError` or `RangeError` for an invalid option, such as a domain that isn't a host name, an RSA key under 1024 bits, or a header list without `From`. It throws `Dkim.InvalidInputError` for a message without a From field.
+`sign` throws a `TypeError` or `RangeError` for an invalid option. Examples are a domain that isn't a host name, an RSA key under 1024 bits, and a header list without `From`. It throws `Dkim.InvalidInputError` for a message without a From field.
 
 ## Verifying
 
-`verify` resolves to one result per DKIM-Signature field, in header order. A message without signatures gives an empty array. Each key is looked up once, while the body is read, and the body is read once whatever the number of signatures.
+`verify` resolves to one result for each DKIM-Signature field, in header order. It resolves to an empty array if the message has none.
 
 | Option          | Default      | Description                                                                                                                                                                  |
 | --------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -74,9 +74,9 @@ The default `headers` are From, Sender, Reply-To, Subject, Date, Message-ID, To,
 | `hasher`        | WebCrypto    | Creates the body hash. See [Crypto](#crypto).                                                                                                                                |
 | `signal`        | none         | Stops reading the message and the key lookups, and `verify` rejects with `signal.reason`.                                                                                    |
 
-There is no default resolver, so you decide which servers see the lookups. `verify` treats a resolver rejection with `code` `ENOTFOUND`, `ENODATA`, or `EBADNAME` as no key, and any other rejection as `temperror`.
+`verify` treats a resolver rejection with `code` `ENOTFOUND`, `ENODATA`, or `EBADNAME` as no key, and any other rejection as `temperror`. It rejects only for invalid options, a failing message stream, or an aborted `signal`.
 
-`verify` rejects only for invalid options, a message stream that fails, and an aborted `signal`. `verify` and `sign` hold the whole header section in memory and have no size limit, so limit untrusted input first, for example with `Streams.limitBytes`.
+`verify` and `sign` hold the whole header section in memory and have no size limit. Limit untrusted input first, for example with `Streams.limitBytes`.
 
 | Field               | Description                                                                                                                                   |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -103,11 +103,9 @@ There is no default resolver, so you decide which servers see the lookups. `veri
 
 ## Crypto
 
-RSA and Ed25519 signing and verification use WebCrypto (`crypto.subtle`), which every supported runtime has. There are no crypto dependencies.
+Signing and verification use WebCrypto, with no crypto dependencies.
 
-The body hash is different. `crypto.subtle.digest` can't hash incrementally, so by default the canonicalized body is collected and hashed with one call. MTAs usually limit a message to 25 to 50 MB, so the buffer is no larger than what a mail server already holds. `sign` has to buffer the message anyway, because the DKIM-Signature field goes before the body and contains the body hash, so only `verify` would gain from streaming. If WebCrypto adds streaming digests, the default can switch to one without an API change.
-
-To verify in constant memory, pass `hasher`, a function that takes the hash name and returns an incremental hash with `update(bytes)` and `digest()`. DKIM calls it with `'SHA-256'`, and `sha256.create()` from @noble/hashes returns one:
+WebCrypto can't hash incrementally, so by default the package holds the canonicalized body in memory and hashes it at once. To verify in constant memory, pass a `hasher` function. It takes the hash name, such as `'SHA-256'`, and returns an incremental hash with `update(bytes)` and `digest()`. `sha256.create()` from @noble/hashes is one:
 
 ```ts
 import { sha256 } from '@noble/hashes/sha2.js';
@@ -128,11 +126,13 @@ await Dkim.verify(request.body!, { resolver, hasher: () => sha256.create() });
 
 ## Why use this over mailauth and nodemailer
 
-- It runs anywhere. mailauth and nodemailer use `node:crypto`, `node:stream`, and Buffers, so they don't run in Workers or a browser.
-- It follows the RFCs by default. mailauth's default mode accepts signatures that RFC 6376 rejects, such as a missing `v=`, a duplicate tag, or rsa-sha1, and mailauth follows the RFC only with `strict: true`. mailauth's strict mode accepts the signatures `sign` makes, `verify` accepts the signatures of mailauth and nodemailer, and the two verifiers agree on 12 kinds of changed message.
-- It refuses what it can't sign safely. nodemailer silently removes tag delimiters from the domain and sends the message unsigned when the key is unusable. `sign` throws for both.
-- It has no dependencies outside `@portable/*`. mailauth pulls in libmime, punycode.js, tldts, joi, and more.
-- It verifies faster. In Node it verifies a 250 KB message about three times as fast as mailauth, and signs it about as fast as nodemailer, as the table below shows.
+mailauth and nodemailer use `node:crypto`, `node:stream`, and Buffers, so they don't run in Workers or browsers. This package runs in all of them.
+
+It also follows the RFCs by default. Unless you pass `strict: true`, mailauth accepts signatures that RFC 6376 rejects, such as one with a missing `v=`, a duplicate tag, or rsa-sha1. mailauth's strict mode accepts the signatures from `sign`. `verify` accepts signatures from mailauth and nodemailer, and the two verifiers agree on 12 kinds of changed message.
+
+`sign` throws for a bad domain or an unusable key. nodemailer strips tag delimiters from the domain, and it sends the message unsigned when the key is unusable.
+
+mailauth pulls in libmime, punycode.js, tldts, joi, and more. In Node, this package verifies a 250 KB message about three times as fast as mailauth. It signs about as fast as nodemailer.
 
 <!-- bench:start -->
 <table>
@@ -166,12 +166,13 @@ Sizes cover the imports in the usage example, or the equivalent imports of each 
 
 Differences to check when you switch:
 
-- mailauth's `resolver` is one `(name, type)` function. `verify` takes an object with a `resolveTxt` method, such as `node:dns/promises`.
-- mailauth reports problems with the key record as `neutral`, and `verify` reports them as `permerror`.
-- mailauth's `status.aligned` and `headerFrom` have no equivalent, because alignment is DMARC's job ([@portable/dmarc](https://portablejs.com/packages/dmarc)). `info` and `mimeStructureStart` have none either.
-- mailauth's `dkimSign` and nodemailer's `keys` sign with several keys in one call. Call `sign` once per key and prepend each field.
-- mailauth's `dkimSign` reports problems in `errors` and `warnings`. `sign` throws instead.
-- mailauth's `maxBodyLength` has no equivalent, because `l=` lets anyone append to the body.
-- nodemailer's `skipFields` has no equivalent. Leave the names out of `headers` instead.
-- nodemailer's `hashAlgo` has no equivalent. DKIM uses SHA-256 (RFC 8301).
-- nodemailer's `cacheDir` and `cacheTreshold` have no equivalent. `sign` writes nothing to disk, and it keeps the canonicalized body in memory unless you pass an incremental `hasher`.
+- `resolver` is an object with `resolveTxt`, such as `node:dns/promises`. mailauth's is a `(name, type)` function.
+- Key record problems give `permerror`. mailauth reports them as `neutral`.
+- Results have no `status.aligned` or `headerFrom`, because alignment is part of DMARC. [@portable/dmarc](https://portablejs.com/packages/dmarc) checks it.
+- Results have no `info` or `mimeStructureStart`.
+- `sign` takes one key. mailauth's `dkimSign` and nodemailer's `keys` take several. To sign with several keys, call `sign` once per key and prepend each field.
+- `sign` throws errors. mailauth's `dkimSign` reports them in `errors` and `warnings`.
+- There's no `maxBodyLength`, because `l=` lets anyone append to the body.
+- There's no `skipFields`. Leave the names out of `headers` instead.
+- There's no `hashAlgo`, because DKIM uses SHA-256 (RFC 8301).
+- There's no `cacheDir` or `cacheTreshold`. `sign` writes nothing to disk. It keeps the canonicalized body in memory unless you pass an incremental `hasher`.

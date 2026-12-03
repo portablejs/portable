@@ -42,10 +42,11 @@ export declare namespace sign {
      */
     privateKey: CryptoKey | string | JsonWebKey;
     /**
-     * The header fields to sign, matched without regard to case. Each field of a listed name is
-     * signed. A name listed n times appears in `h=` at least n times, so listing a name more times
-     * than the message has it over-signs it: a field of that name added later breaks the signature
-     * (RFC 6376 section 8.15). `['From', 'From', 'Subject']` over-signs a message's single From.
+     * The header fields to sign, matched without regard to case. `sign` signs every field with a
+     * listed name. If you list a name n times, it appears in `h=` at least n times. Listing a name
+     * more times than the message has it over-signs it, as RFC 6376 section 8.15 describes. A
+     * field of that name added later then breaks the signature. For example,
+     * `['From', 'From', 'Subject']` over-signs a message's single From.
      * @default the fields mailauth signs, from `From` to `BIMI-Selector`, each listed once, so
      * nothing is over-signed
      */
@@ -73,14 +74,14 @@ const canonicalizations = new Set([
 ]);
 
 /**
- * Signs a message (RFC 6376, RFC 8463) and resolves to the DKIM-Signature field, ending in CRLF,
- * to put above the message's other fields. The key type sets the algorithm: `rsa-sha256` or
- * `ed25519-sha256`. The signature always has `t=` and never `l=`.
+ * Signs a message with DKIM, as RFC 6376 and RFC 8463 describe. It resolves to the DKIM-Signature
+ * field. Put the field, which ends in CRLF, above the message's other fields. The key type sets
+ * the algorithm: `rsa-sha256` or `ed25519-sha256`. The signature always has `t=` and never `l=`.
  *
- * Throws a `TypeError` or `RangeError` for invalid options, and `Dkim.InvalidInputError` for a
+ * Throws a `TypeError` or `RangeError` for invalid options. Throws `Dkim.InvalidInputError` for a
  * message without a From field.
  *
- * `sign` reads a stream to the end, so the stream can't be sent afterwards, and `field + message`
+ * `sign` reads a stream to the end, so you can't send the stream afterwards. `field + message`
  * works only for a string. To sign a stream or bytes, read the message into bytes first and send
  * `Bytes.concat([new TextEncoder().encode(field), bytes])`.
  *

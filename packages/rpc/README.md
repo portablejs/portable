@@ -1,6 +1,6 @@
 # @portable/rpc
 
-Typed remote calls between workers, windows, servers, and browsers, as JSON-RPC 2.0. Runs in browsers, Cloudflare Workers, Node 24+, Bun, and Deno.
+Makes typed remote calls between workers, windows, servers, and browsers over JSON-RPC 2.0. Runs in browsers, Cloudflare Workers, Node 24+, Bun, and Deno.
 
 Replaces [comlink](https://www.npmjs.com/package/comlink), [penpal](https://www.npmjs.com/package/penpal), [post-me](https://www.npmjs.com/package/post-me), [birpc](https://www.npmjs.com/package/birpc), [json-rpc-2.0](https://www.npmjs.com/package/json-rpc-2.0), and [tRPC](https://trpc.io) for simple cases.
 
@@ -38,13 +38,13 @@ for await (const event of worker.watch('x')) {
 }
 ```
 
-The type of the remote comes from the server's code, so there is no schema or code generation. Every method returns a promise.
+The remote's type comes from the server's code, which means you don't need a schema or code generation. Every method returns a promise.
 
 ## Calls
 
-`Rpc.connect<Api>(transport, options)` returns a proxy. Calling `remote.add(1, 2)` sends `{"jsonrpc":"2.0","id":1,"method":"add","params":[1,2]}` and resolves with the result. Methods of nested objects are called by dotted name, so `remote.math.add()` calls `'math.add'`.
+`Rpc.connect<Api>(transport, options)` returns a proxy. `remote.add(1, 2)` sends `{"jsonrpc":"2.0","id":1,"method":"add","params":[1,2]}` and resolves with the result. `remote.math.add()` calls `'math.add'`.
 
-`Rpc.provide(transport, methods, options)` answers those calls. A method can be sync or async. `provide` calls it with the object it is defined on as `this`, so class instances work. `provide` returns nothing, so abort its `signal` to stop answering. To call and answer over one transport, use `connect` with `methods` instead of `provide` plus `connect`.
+`Rpc.provide(transport, methods, options)` answers those calls. Methods can be sync or async. `provide` calls each method with its object as `this`, which lets you pass a class instance. To stop answering, abort the `signal` you passed to `provide`. To call and answer over one transport, pass `methods` to `connect` instead of using `provide` and `connect`.
 
 | Option    | Default    | Description                                                                                                                    |
 | --------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------ |
@@ -52,18 +52,20 @@ The type of the remote comes from the server's code, so there is no schema or co
 | `methods` |            | `connect` only: methods the other side can call over the same transport.                                                       |
 | `signal`  |            | Closes the connection. Waiting calls reject with `signal.reason`, running methods are aborted, and the transport is cancelled. |
 
-Where the runtime has `Symbol.asyncDispose`, the remote from `connect` or `http` also closes with `await using`, as if `signal` aborted with an `AbortError` `DOMException`:
+Where the runtime has `Symbol.asyncDispose`, you can also close the remote from `connect` or `http` with `await using`. That does the same as aborting `signal` with an `AbortError` `DOMException`:
 
 ```ts
 await using worker = Rpc.connect<Api>(Rpc.port(new Worker('./worker.ts', { type: 'module' })));
 await worker.add(1, 2);
 ```
 
-Disposing, like aborting `signal`, cancels the transport's streams, which closes a WebSocket wrapped in streams. A `Worker` or `MessagePort` stays open, so call `terminate()` or `close()` yourself. TypeScript sees `[Symbol.asyncDispose]` only when your `lib` includes `esnext.disposable`. A method with a symbol key can't be called remotely, so `[Symbol.asyncDispose]` never hides one of your methods. In a runtime without `Symbol.asyncDispose` (such as Safari 26), pass a `signal` and abort it to close the remote, which does the same teardown.
+Closing cancels the transport's streams, which closes a WebSocket wrapped in streams. A `Worker` or `MessagePort` stays open, so call `terminate()` or `close()` yourself.
+
+TypeScript sees `[Symbol.asyncDispose]` only when your `lib` includes `esnext.disposable`. `[Symbol.asyncDispose]` never hides one of your methods, because methods with symbol keys can't be called remotely. In runtimes without `Symbol.asyncDispose`, such as Safari 26, abort `signal` instead.
 
 ### Options per call
 
-Arguments and options don't share a list, so a method's last argument is never mistaken for options. `Rpc.call` takes the method, its params, and the options:
+`Rpc.call` takes the method, its params, and options in separate arguments, so a method's last argument is never mistaken for options:
 
 ```ts
 await Rpc.call(remote.search, ['shoes'], { signal: AbortSignal.timeout(5000) });
@@ -71,13 +73,13 @@ await Rpc.call(remote.search, ['shoes'], { signal: AbortSignal.timeout(5000) });
 
 Aborting rejects the call with `signal.reason` and sends `$/cancel` to the server.
 
-Params can also be an object. JSON-RPC calls these by-name params, and the server method receives the object as its one argument.
+Params can also be an object, which JSON-RPC calls by-name params. The server method receives it as its only argument.
 
-`Rpc.notify(remote.log, ['loaded'])` sends a notification: a call without an id, which the server doesn't answer.
+`Rpc.notify(remote.log, ['loaded'])` sends a call without expecting a response.
 
 ### Cancellation on the server
 
-Wrap a method with `Rpc.withContext` to pass it a `{ signal }` as its first argument. The signal aborts when the caller cancels or the connection closes. On the client, the method's type has no extra argument. If you call the method directly, it receives a signal that never aborts.
+Wrap a method with `Rpc.withContext` to pass it a `{ signal }` as its first argument. The signal aborts when the caller cancels or the connection closes. The client's type doesn't include this argument. If you call the method directly, it receives a signal that never aborts.
 
 ```ts
 const api = {
@@ -90,17 +92,19 @@ const api = {
 
 ### Errors
 
-When a method throws `Rpc.RemoteError`, the server sends its `code`, `message`, and `data`. Any other error is sent with code `-32603` and its `message`. The call rejects with an `Rpc.RemoteError` either way.
+Remote calls reject with `Rpc.RemoteError`. Throw one from a method to send a `code`, `message`, and `data`. Any other error is sent with code `-32603` and its `message`.
 
 ```ts
 throw new Rpc.RemoteError({ code: 404, message: 'No such user', data: { id } });
 ```
 
-When the transport closes or fails, or an HTTP request fails, waiting calls reject with `Rpc.TransportError`, with the underlying error as its `cause`. For a failed HTTP response, `cause` is an `Errors.ResponseError` whose `response` is the whole `Response`. An unknown method rejects with code `-32601`. Names that start with `rpc.` and names inherited from `Object.prototype`, such as `constructor`, are never called.
+If the transport closes or fails, or an HTTP request fails, waiting calls reject with `Rpc.TransportError`. Its `cause` is the underlying error, or an `Errors.ResponseError` with the failed `Response`.
+
+A call to an unknown method rejects with code `-32601`. The server never calls names that start with `rpc.`, or `Object.prototype` names such as `constructor`.
 
 ### Streams
 
-A method that returns an async iterable (such as an async generator) or a `ReadableStream` streams its values back:
+A method that returns an async iterable or a `ReadableStream` streams its values back:
 
 ```ts
 for await (const event of remote.watch('x')) {
@@ -111,11 +115,11 @@ const stream = await remote.watch('x'); // a ReadableStream
 stream.pipeThrough(new TransformStream());
 ```
 
-Breaking out of the loop or cancelling the stream stops the generator on the server, so its `finally` block runs. The server sends at most 256 values ahead of what the client has read. Over HTTP there is no credit window. The server writes values as fast as the response body accepts them.
+Breaking out of the loop or cancelling the stream stops the server's generator and runs its `finally` block. The server sends at most 256 values ahead of what the client has read. Over HTTP, the server writes values as fast as the response body accepts them.
 
 ### Both directions
 
-Pass `methods` to `connect` to answer calls from the other side over the same transport. A worker can report progress to the page that called it:
+Pass `methods` to `connect` to also answer calls from the other side. For example, a worker can report progress to the page:
 
 ```ts
 // main.ts
@@ -137,7 +141,7 @@ const main = Rpc.connect<MainApi>(Rpc.port(self), {
 
 ### Untyped servers
 
-`Rpc.connect<any>` gives a remote with every method, and `Rpc.call` sends params by name. That is enough to talk to an LSP or MCP server:
+To talk to LSP and MCP servers, use `Rpc.connect<any>`, which allows any method name. `Rpc.call` can send params by name:
 
 ```ts
 const mcp = Rpc.connect<any>(transport);
@@ -148,7 +152,9 @@ const { tools } = await Rpc.call(mcp['tools/list'], {});
 
 ## Transports
 
-A transport is any `{ readable, writable }` pair of streams that carries encoded messages. Pass each transport to only one `connect` or `provide`. A second call with a transport from `Rpc.port` or `Rpc.window` throws a `TypeError`. Which functions to use depends on how the server receives messages:
+A transport is any `{ readable, writable }` pair of streams that carries encoded messages. Use each transport with only one `connect` or `provide`. Reusing one from `Rpc.port` or `Rpc.window` throws a `TypeError`.
+
+Which functions you use depends on how the server receives messages:
 
 | Server                                                                                                                           | Use                                                                                                                                   |
 | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
@@ -159,17 +165,17 @@ A transport is any `{ readable, writable }` pair of streams that carries encoded
 
 ### `Rpc.port(target, { signal })`
 
-A `MessagePort`, `Worker`, `BroadcastChannel`, or `self` inside a worker. Messages are structured-cloned, so the identity codec also works and keeps `Date`, `Map`, and `Uint8Array` values intact:
+Wraps a `MessagePort`, `Worker`, `BroadcastChannel`, or `self` inside a worker. Messages are structured-cloned, which means an identity codec keeps `Date`, `Map`, and `Uint8Array` values intact:
 
 ```ts
 Rpc.connect<Api>(Rpc.port(worker), { codec: { encode: (m) => m, decode: (m) => m } });
 ```
 
-A `BroadcastChannel` connects only two peers. With more, every peer would receive every answer. It also doesn't buffer, so a call posted before the other side has opened its channel is lost. Pass a `signal` to such calls.
+A `BroadcastChannel` works for only two peers. It doesn't buffer, and it loses a call sent before the other side opens its channel. Pass a `signal` to such calls.
 
 ### `Rpc.window(target, { origin, channel, signal })`
 
-Another window: an iframe's `contentWindow`, `window.parent`, `window.opener`, or a popup.
+Wraps another window, such as an iframe's `contentWindow`, `window.parent`, `window.opener`, or a popup.
 
 ```ts
 // parent
@@ -181,20 +187,24 @@ const child = Rpc.connect<ChildApi>(
 Rpc.provide(Rpc.window(window.parent, { origin: 'https://parent.example.com' }), api);
 ```
 
-Both sides post a hello every 100 ms until the other answers, so either side can load first. Writes wait until the handshake is done. The hello includes a protocol version. If the versions differ, the connection fails with `TransportError`. `Rpc.window` ignores a message if its `event.origin` differs from `origin` or it comes from a window other than `target`. It posts messages only to `origin`. `origin` is required: pass `'*'` to accept any origin. With `'*'`, any page that can post to this window can call your methods, so use it only for methods that are safe to expose. `channel` lets several connections share one window.
+Either side can load first, because both send a hello every 100 ms until the other answers. Writes wait for the handshake. The hello includes a protocol version, and if the versions differ, the connection fails with `TransportError`.
 
-The handshake has no timeout of its own. Aborting the connection's `signal` closes the whole connection, so to give up on a window that never answers, pass a signal to each call instead: `Rpc.call(..., { signal: AbortSignal.timeout(10_000) })`. When the other window reloads, its new page sends a hello again and the same remote keeps working. A call the old page didn't answer stays pending until its signal aborts.
+`origin` is required. `Rpc.window` posts only to `origin`. It ignores a message if its `event.origin` differs from `origin` or it comes from a window other than `target`. With `'*'`, any page that can post to this window can call your methods. Use it only for methods that are safe to expose. `channel` lets several connections share one window.
+
+The handshake has no timeout. To stop waiting for a window that never answers, pass a signal to each call: `Rpc.call(..., { signal: AbortSignal.timeout(10_000) })`.
+
+If the other window reloads, the connection keeps working. Unanswered calls stay pending until their signal aborts.
 
 ### `Rpc.handler(api, { codec })` and `Rpc.http(url, { fetch, codec, signal })`
 
-`Rpc.handler` returns a `(request: Request) => Promise<Response>` for JSON-RPC over HTTP POST, which works with Workers, Node, Bun, Deno, and any framework that takes a fetch handler:
+`Rpc.handler` returns a `(request: Request) => Promise<Response>` that answers JSON-RPC over HTTP POST:
 
 ```ts
 const rpc = Rpc.handler(api);
 export default { fetch: (request: Request) => rpc(request) };
 ```
 
-`Rpc.http` is the client. Calls made in the same tick are sent as one batch request. Its `fetch` option is called with a `Request`, so in a test you can pass the function returned by `Rpc.handler` as `fetch`.
+`Rpc.http` is the client. It sends calls made in the same tick as one batch. In tests, you can pass the function from `Rpc.handler` as `fetch`.
 
 ```ts
 const api = Rpc.http<Api>('https://example.com/rpc', {
@@ -205,9 +215,13 @@ const api = Rpc.http<Api>('https://example.com/rpc', {
 });
 ```
 
-A response is one encoded message or batch. When a method returns a stream, `handler` writes each value to the response as the method produces it, using the framing in the table below. A request with only notifications gets `204 No Content`, and other HTTP methods get `405`. `handler` answers a body that the codec can't decode with a 200 response and a `-32700` Parse error. It reads the whole body and has no size limit, so limit the body size in front of it. Methods wrapped with `withContext` receive the `Request`, and their `signal` aborts when the client disconnects.
+`handler` reads the whole body and has no size limit. Limit the body size in front of it.
 
-Both take a `codec`, which defaults to `Rpc.json`. Pass the same codec to both. The codec's `contentType` is sent as the `content-type` of requests and responses, and defaults to `application/octet-stream`:
+A response is one encoded message or batch. When a method returns a stream, `handler` writes each value to the response as the method produces it, with the framing in the table below. `handler` answers a POST of only notifications with `204`, and other HTTP methods with `405`. If the codec can't decode the body, `handler` answers with a 200 and a `-32700` parse error.
+
+Methods wrapped with `withContext` receive the `Request`, and their `signal` aborts when the client disconnects.
+
+Both functions take a `codec`, which defaults to `Rpc.json`. Pass the same codec to both. They send the codec's `contentType` as the `content-type` of requests and responses. It defaults to `application/octet-stream`:
 
 ```ts
 import * as cbor from 'cborg';
@@ -224,13 +238,13 @@ const remote = Rpc.http<Api>('https://example.com/rpc', { codec });
 | A string, as `Rpc.json` does | `application/x-ndjson`                                                                          | One message per line. Write each message without line breaks, as `JSON.stringify` does.                                                               |
 | Bytes, as a CBOR codec does  | `application/vnd.portable.rpc-stream; codec="application/cbor"`, with the codec's `contentType` | Each message follows a 5-byte header: a flags byte of 0 and the message length as a 32-bit big-endian integer, as in the Connect protocol's envelope. |
 
-`http` reads either framing, chosen by the response's `content-type`.
+`http` reads either framing, and picks it from the response's `content-type`.
 
-Over HTTP, cancelling a call or breaking out of a streamed result aborts the request only when every call in the same batch has been cancelled. The server's `signal` aborts when the request is aborted.
+Over HTTP, cancelling a call or breaking out of a streamed result aborts the request only once every call in its batch is cancelled. The server's `signal` aborts when the request is aborted.
 
 ### WebSocket and server-sent events
 
-A WebSocket wrapped as `readable` and `writable` streams of strings can be passed as a transport unchanged. For a socket that reconnects, pass the stream that `WebSockets.connections` from [@portable/websockets](https://portablejs.com/packages/websockets) returns. It holds one transport per connection:
+A WebSocket wrapped as `readable` and `writable` streams of strings works as a transport. For a socket that reconnects, pass the stream that `WebSockets.connections` from [@portable/websockets](https://portablejs.com/packages/websockets) returns. It holds one transport per connection:
 
 ```ts
 import * as WebSockets from '@portable/websockets';
@@ -238,7 +252,7 @@ import * as WebSockets from '@portable/websockets';
 const remote = Rpc.connect<Api>(WebSockets.connections('wss://example.com/rpc'));
 ```
 
-With a stream of transports, `connect` sends on the newest transport and holds calls made between transports until the next one arrives. When a transport's `readable` ends, `connect` rejects the calls whose requests went out on that transport with `Rpc.TransportError`, because their responses can't arrive on another connection. It also aborts the methods it was running for the other side of that transport. When the stream ends, waiting calls reject with `Rpc.TransportError`.
+With a stream of transports, `connect` sends on the newest transport. It holds calls made between transports until the next one arrives. When a transport's `readable` ends, `connect` rejects the calls sent on that transport with `Rpc.TransportError`, because their responses can't arrive on another connection. It also aborts the methods it was running for the other side of that transport. When the stream of transports ends, waiting calls reject with `Rpc.TransportError`.
 
 Without websockets, you can wrap a socket in a few lines:
 
@@ -263,7 +277,7 @@ const transport = {
 const remote = Rpc.connect<Api>(transport);
 ```
 
-Server-sent events carry messages one way only. Pair the event stream from [@portable/sse](https://portablejs.com/packages/sse) with POST requests for the other way:
+Server-sent events go one way. Pair the event stream from [@portable/sse](https://portablejs.com/packages/sse) with POST requests:
 
 ```ts
 const transport = {
@@ -354,9 +368,9 @@ Both `answer` and `notifier` take the same `codec` option as `connect`. If you u
 
 ### Limits
 
-Cloudflare doesn't evict the object while `webSocketMessage` runs, so a method can await storage or `fetch`. `answer` keeps nothing in memory after `webSocketMessage` returns, so it has these limits:
+Cloudflare doesn't evict the object while `webSocketMessage` runs, which lets a method await storage or `fetch`. `answer` has these limits because it keeps nothing in memory after `webSocketMessage` returns:
 
-- `answer` can't stream a result. Streaming sends each value in its own message and waits for the client's `$/stream/credit`, so the server has to keep the stream in memory between messages. If a method returns an async iterable or a `ReadableStream`, `answer` cancels it and replies with error code `-32603`. To send a series of values, record the client's interest in storage or in the socket's attachment, and send notifications as `follow` and `notice` do above.
+- `answer` can't stream a result. Streaming needs the server to keep the stream in memory between messages, because it sends each value in its own message and waits for the client's `$/stream/credit`. If a method returns an async iterable or a `ReadableStream`, `answer` cancels it and replies with error code `-32603`. To send a series of values, record the client's interest in storage or in the socket's attachment, and send notifications as `follow` and `notice` do above.
 - `answer` ignores `$/cancel` and `$/stream/credit` messages, because it keeps no record of earlier calls.
 - The server can't make requests to the client, because the client's response would arrive in a later `webSocketMessage` call, after the request that waited for it is gone. Send notifications instead.
 
@@ -366,7 +380,7 @@ The client above passes the stream that `WebSockets.connections` from [@portable
 
 ## Protocol
 
-Every message is a JSON-RPC 2.0 request, notification, or response, or a batch of them, so `Rpc.provide` answers any JSON-RPC client and `Rpc.connect` calls any JSON-RPC server. Streams and cancellation are notifications with reserved names, as in LSP:
+Messages are plain JSON-RPC 2.0, which any JSON-RPC client or server can read. Streams and cancellation use notifications with reserved names, as LSP does:
 
 | Message           | Sent by | Params                                                                                                               |
 | ----------------- | ------- | -------------------------------------------------------------------------------------------------------------------- |
@@ -375,7 +389,7 @@ Every message is a JSON-RPC 2.0 request, notification, or response, or a batch o
 | `$/stream/credit` | client  | `{ id, credit }`: the server may send `credit` more values.                                                          |
 | `$/cancel`        | client  | `{ id }`: stop request `id`. The server aborts the method's signal and answers `-32800`.                             |
 
-A codec turns messages into what the transport carries. `Rpc.json` writes JSON text and reads text or UTF-8 bytes. Pass a binary codec the same way:
+A codec turns messages into what the transport carries. `Rpc.json` writes JSON text and reads text or UTF-8 bytes. You can pass a binary codec instead:
 
 ```ts
 import * as cbor from 'cborg';
@@ -383,7 +397,7 @@ import * as cbor from 'cborg';
 Rpc.connect<Api>(transport, { codec: { encode: cbor.encode, decode: cbor.decode } });
 ```
 
-Validation is left to the methods. Parse the arguments with your schema library at the start of a method.
+The server doesn't validate arguments. Parse them with your schema library at the start of each method.
 
 ## Types
 
@@ -449,17 +463,17 @@ Operations per second from `pnpm bench`, higher is better, in Node 24.22.0, on I
 Sizes cover the imports in the usage example, or the equivalent imports of each library, bundled for the browser by `scripts/bundle-size.ts`. Runtime dependencies count every package installed with the published package. A library that uses Node built-ins needs polyfills in a browser and the `nodejs_compat` flag in Cloudflare Workers.
 <!-- bench:end -->
 
-Structured-cloning a nested object costs more in Node than cloning one JSON string, so the JSON codec is faster than the identity codec (14,400/s for the 2 KB record) and than the libraries that clone. birpc and comlink have no streamed results, so the stream row compares with the server pushing each value without waiting, which has no backpressure.
+In Node, the JSON codec was faster than the identity codec, which ran 14,400 calls a second for the 2 KB record. It was also faster than libraries that structured-clone. birpc and comlink have no streamed results, and their stream row pushes each value without backpressure.
 
-- One package covers workers, iframes, popups, WebSockets, and HTTP, with the same API on each. comlink and post-me cover `postMessage`; penpal covers windows and workers; birpc takes callbacks for any channel; and json-rpc-2.0 has no transport.
-- The wire format is JSON-RPC 2.0, so the server also answers clients written in other languages, and the client can call LSP and MCP servers.
+- One API covers workers, iframes, popups, WebSockets, and HTTP. comlink and post-me cover `postMessage`; penpal covers windows and workers; birpc takes callbacks for any channel; and json-rpc-2.0 has no transport.
+- The wire format is JSON-RPC 2.0. The server answers clients in other languages. The client can call LSP and MCP servers.
 - Async generators and `ReadableStream` results stream back with backpressure and cancellation. comlink needs a proxied callback per value, and birpc and penpal have no streams.
 - `Rpc.answer` and `Rpc.notifier` work on a server that is evicted from memory between messages, such as a Durable Object with WebSocket hibernation. comlink, penpal, and birpc keep each call in memory and need a connection that stays open.
-- Cancellation is an `AbortSignal` that reaches the method on the server. birpc and json-rpc-2.0 have timeouts but can't stop the remote work.
-- json-rpc-2.0 answers a batch of one request with a bare object and an all-notification batch with `null`, and treats a non-string method as unknown. `Rpc.provide` follows the specification in each case.
-- Methods are looked up only as own properties or class methods, never `Object.prototype` names, so `constructor` and `__proto__` can't be called remotely.
-- Errors a method throws are sent with code `-32603`. json-rpc-2.0 sends code `0`, and birpc and penpal also send the error's name and stack.
-- The codec must be able to encode a method's result. With `Rpc.json`, a `Date` is received as a string and `undefined` as `null`. comlink, penpal, post-me, and birpc structured-clone by default, so pass the identity codec over a port to get the same behavior.
-- comlink's `Comlink.transfer` has no equivalent. The identity codec structured-clones values without transferring them.
+- Cancelling a call aborts the method's `AbortSignal` on the server. birpc and json-rpc-2.0 have timeouts but can't stop the remote work.
+- json-rpc-2.0 answers a batch of one request with a bare object and an all-notification batch with `null`. It also treats a non-string method as unknown. `Rpc.provide` follows the spec in each case.
+- `provide` looks up methods only as own properties or class methods. It never calls `Object.prototype` names, such as `constructor` and `__proto__`.
+- Thrown errors are sent with code `-32603`. json-rpc-2.0 sends code `0`, and birpc and penpal also send the error's name and stack.
+- The codec must be able to encode a method's result. With `Rpc.json`, a `Date` arrives as a string and `undefined` as `null`. comlink, penpal, post-me, and birpc structured-clone by default. Use the identity codec over a port for the same behavior.
+- There's no equivalent of `Comlink.transfer`. The identity codec clones values without transferring them.
 - There are no middleware hooks like json-rpc-2.0's `applyMiddleware` or birpc's `onRequest` and `resolver`. Wrap the methods, the `fetch` passed to `Rpc.http`, or the transport instead.
 - `Rpc.window` takes one origin string. penpal's `allowedOrigins` also accepts a list of origins and regular expressions.

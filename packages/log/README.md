@@ -1,6 +1,6 @@
 # @portable/log
 
-Logs by namespace and level. Namespaces are turned on with debug's `DEBUG` patterns from an environment variable or `localStorage`. A change to `localStorage.debug` applies to a running page without a reload. Runs in browsers, Cloudflare Workers, Node 24+, Bun, and Deno.
+Logs by namespace and level. You turn namespaces on with debug's `DEBUG` patterns, from an environment variable or `localStorage`. If you change `localStorage.debug`, a running page picks up the change without a reload. Runs in browsers, Cloudflare Workers, Node 24+, Bun, and Deno.
 
 Replaces [debug](https://www.npmjs.com/package/debug).
 
@@ -28,7 +28,7 @@ Turn namespaces on in the browser console with `localStorage.debug = 'app:*'`, i
 
 ### Loggers
 
-`Log.create`, `extend`, `with`, and `withContext` don't change any global setting, so you can call them anywhere, such as once per request.
+`Log.create`, `extend`, `with`, and `withContext` don't change any global setting. You can call them anywhere, such as once per request.
 
 #### `Log.create(namespace)`
 
@@ -44,7 +44,7 @@ Returns a logger. `debug` and `info` calls print only when a pattern enables the
 
 #### Properties
 
-`log.with(properties)` returns a new logger that adds `properties` to every record it logs. `log` itself doesn't change. Loggers made from the new one with `extend` or `with` keep the properties. A later `with` adds to them and replaces a key that is already set.
+`log.with(properties)` returns a new logger that adds `properties` to every record it logs. `log` itself doesn't change. Loggers made from the new one with `extend` or `with` keep the properties. Calling `with` again adds to them and replaces a key that is already set.
 
 The console output prints the properties as one object after the arguments:
 
@@ -58,7 +58,7 @@ log.extend('query').with({ userId: 7 }).warn('slow query', { ms: 812 });
 // app:db:query slow query { ms: 812 } { requestId: 'r1', userId: 7 }
 ```
 
-A subscriber receives them as `record.properties`. Records also include the properties from the current `Log.withContext` call, and where both set a key, the value from `with` is used.
+Subscribers receive them as `record.properties`. Records also include the properties from the current `Log.withContext` call. Where both set a key, the record uses the value from `with`.
 
 #### `Log.withContext(properties, fn)`
 
@@ -75,17 +75,17 @@ export default {
 };
 ```
 
-`withContext` doesn't change global state. The storage keeps the properties of each `withContext` call separate as the call runs through `await`, so two requests handled at the same time each log their own `requestId`. Only the storage passed to `configure` is global, so pass it once at startup.
+`withContext` doesn't change global state. The storage keeps the properties of each `withContext` call separate as the call runs through `await`. Two requests handled at the same time therefore each log their own `requestId`. Only the storage passed to `configure` is global, so pass it once at startup.
 
 `AsyncLocalStorage` exists in Cloudflare Workers with `nodejs_compat`, Node, Bun, and Deno. If your request handler passes its logger down to the code it calls, `log.with({ requestId })` does the same without a storage.
 
 ### Global settings
 
-These functions change settings that every logger reads: the patterns, the console output, the context storage, and the subscribers. A change applies at once to every logger, including loggers created before the call and loggers from another installed copy of this package, because the settings are stored on `globalThis`. Call them at startup, in a test, or from the browser console, not once per request.
+These functions change settings that every logger reads: the patterns, the console output, the context storage, and the subscribers. The settings are stored on `globalThis`, so a change applies at once to every logger. That includes loggers created before the call and loggers from another installed copy of this package. Call these functions at startup, in a test, or from the browser console, not once per request.
 
 #### Patterns
 
-Patterns use debug's syntax: names separated by commas or spaces, `*` matches any text, and `-name` turns a namespace off at every level, including warnings and errors. Add `=level` to set a minimum level for the namespaces a pattern matches:
+Patterns use debug's syntax. Separate names with commas or spaces. `*` matches any text, and `-name` turns a namespace off at every level, including warnings and errors. Add `=level` to set a minimum level for the namespaces a pattern matches:
 
 ```
 app:*,-app:noisy,lib:*=warn
@@ -99,7 +99,7 @@ Patterns are read the first time `create`, `enable`, or `disable` is called, fro
 2. `process.env.DEBUG`, in Node, Bun, and Deno (with `--allow-env`).
 3. `import.meta.env.DEBUG` or `import.meta.env.VITE_DEBUG`, when a bundler such as Vite defines them.
 
-In a browser, a change to `localStorage.debug` in another tab applies at once through the `storage` event, and a change in the same tab, such as typing `localStorage.debug = 'app:*'` in the console, applies within a second. An invalid value is ignored and the previous patterns stay until it is fixed.
+In a browser, if another tab changes `localStorage.debug`, the change applies at once through the `storage` event. If you change it in the same tab, as when you type `localStorage.debug = 'app:*'` in the console, the change applies within a second. The package ignores an invalid value and keeps the previous patterns until you fix it.
 
 #### `Log.enable(patterns, options?)`
 
@@ -121,7 +121,7 @@ Sets how enabled calls are written. It changes only the options you pass.
 
 #### `Log.disable()`
 
-Turns off every namespace at every level and returns the patterns that were in effect, so `Log.enable(Log.disable())` restores them.
+Turns off every namespace at every level and returns the patterns that were in effect. `Log.enable(Log.disable())` restores them.
 
 #### `Log.subscribe(subscriber, options?)`
 
@@ -139,15 +139,15 @@ Log.subscribe((record) => {
 
 ### Output
 
-These functions turn a record into text or console output without changing any setting, so you can call them from a subscriber.
+These functions turn a record into text or console output without changing any setting. You can call them from a subscriber.
 
 #### `Log.format(record)`
 
-Returns a record's arguments as one line of text, replacing format specifiers as Node's `util.format` does, except that objects are written with `JSON.stringify` instead of `util.inspect`. Errors are written as their stack. It doesn't include the namespace, level, time, or properties, so add the ones you need in your subscriber.
+Returns a record's arguments as one line of text. It replaces format specifiers as Node's `util.format` does, except that it writes objects with `JSON.stringify` instead of `util.inspect`. It writes errors as their stack. The text leaves out the namespace, level, time, and properties, so add the ones you need in your subscriber.
 
 #### `Log.console(record)`
 
-Writes a record as the default output does: the namespace in a color picked from its name, then the arguments, then the properties. `debug` records go to `console.log`, because Chrome hides `console.debug` unless its Verbose level is on, and the other levels go to `console.info`, `console.warn`, and `console.error`. In Node that puts `debug` and `info` on stdout and `warn` and `error` on stderr.
+Writes a record as the default output does. It writes the namespace in a color picked from its name, then the arguments, then the properties. `debug` records go to `console.log`, because Chrome hides `console.debug` unless its Verbose level is on. The other levels go to `console.info`, `console.warn`, and `console.error`. In Node, `debug` and `info` then go to stdout, and `warn` and `error` go to stderr.
 
 ## Types
 
@@ -161,23 +161,30 @@ Writes a record as the default output does: the namespace in a color picked from
 
 ## Why use this over debug
 
-- **No reload after changing `localStorage.debug`.** debug reads it once, when the module loads.
-- **Levels.** debug has one level per namespace, so warnings and errors need a second logger or a `console.warn` beside it. Here `warn` and `error` print by default, and `app:*=info` hides the debug calls of a busy namespace.
-- **Debug output is visible in Chrome.** debug writes with `console.debug`, which Chrome hides unless the Verbose level is on.
-- **One build for every runtime.** debug's Node build imports `tty`, `util`, and `supports-color`, so a Cloudflare Worker or a bundler that ignores the `browser` field gets Node code.
-- **Timestamps instead of `+Nms`.** debug prints the time since a namespace's previous call, which doesn't help when several namespaces or processes log at once. `time: true` prints an ISO 8601 timestamp.
-- **Smaller and faster.** The bundle is 1.3 kB gzipped against debug's 2.7 kB. In Node, an enabled debug call written as text runs 7 to 10 times as fast as debug's, and a disabled call is as fast as loglevel's and faster than debug's.
-- **Other outputs without replacing debug's `log` function.** `subscribe` receives each call as a record with its level, namespace, arguments, and properties, so you can send errors to a reporting service from a subscriber and keep the console output.
+debug reads `localStorage.debug` once, when the module loads, so you have to reload the page after you change it. This package picks up the change without a reload.
+
+debug has one level per namespace, so warnings and errors need a second logger or a `console.warn` beside it. Here `warn` and `error` print by default, and `app:*=info` hides the debug calls of a busy namespace.
+
+debug writes with `console.debug`, which Chrome hides unless the Verbose level is on. This package writes debug output with `console.log`, so Chrome shows it.
+
+debug's Node build imports `tty`, `util`, and `supports-color`. A Cloudflare Worker gets that Node code, and so does a bundler that ignores the `browser` field. This package has one build for every runtime.
+
+debug prints `+Nms`, the time since a namespace's previous call. That doesn't help when several namespaces or processes log at once. With `time: true`, this package prints an ISO 8601 timestamp instead.
+
+The bundle is 1.3 kB gzipped, against debug's 2.7 kB. In Node, an enabled debug call written as text runs 7 to 10 times as fast as debug's. A disabled call is as fast as loglevel's and faster than debug's.
+
+To send logs elsewhere with debug, you replace its `log` function. Here `subscribe` receives each call as a record with its level, namespace, arguments, and properties. A subscriber can send errors to a reporting service while the console output stays on.
 
 When switching from debug, note these differences:
 
-- A logger is an object, not a function: `createDebug('app')('x %s', y)` becomes `Log.create('app').debug('x %s', y)`.
-- `warn` and `error` calls print with no patterns set, and `disable()` silences them too.
+- A logger is an object, not a function. `createDebug('app')('x %s', y)` becomes `Log.create('app').debug('x %s', y)`.
+- `warn` and `error` calls print when no patterns are set. `disable()` silences them too.
 - `extend` always joins with `:`. For debug's `extend('db', '-')`, call `Log.create('app-db')`.
-- debug's `enabled` property becomes `log.isEnabled('debug')`, and `createDebug.enabled('app')` becomes `Log.create('app').isEnabled('debug')`.
+- debug's `enabled` property becomes `log.isEnabled('debug')`.
+- `createDebug.enabled('app')` becomes `Log.create('app').isEnabled('debug')`.
 - Setting `debug.log` becomes `Log.configure({ console: false })` with a subscriber that writes `Log.format(record)`.
 - There are no custom formatters such as `createDebug.formatters.h`. Format the value before passing it, or format records in a subscriber.
-- `DEBUG_HIDE_DATE`, `DEBUG_COLORS`, `DEBUG_DEPTH`, and the other `DEBUG_*` variables are not read. Node's console picks colors and depth itself, and `time: true` adds timestamps.
+- The package doesn't read `DEBUG_HIDE_DATE`, `DEBUG_COLORS`, `DEBUG_DEPTH`, or the other `DEBUG_*` variables. Node's console picks colors and depth itself. `time: true` adds timestamps.
 - In Node, debug writes everything to stderr. Here `warn` and `error` go to stderr, and `debug` and `info` to stdout. To send everything to stderr, call `Log.configure({ console: false })` and subscribe with `(record) => console.error(Log.format(record))`.
 
 <!-- bench:start -->

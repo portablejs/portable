@@ -4,7 +4,7 @@ description: Read and write WebSockets that reconnect, server-sent events, and t
 
 # Realtime
 
-A long-lived connection can drop, and a slow reader must not make the sender buffer without limit. [websockets](/packages/websockets) and [sse](/packages/sse) reconnect when the connection drops and give you the connection as streams, so backpressure and cancellation work as they do for a `fetch` body.
+Long-lived connections can drop. Also, if a reader is slow, the sender must not buffer without limit. The [websockets](/packages/websockets) and [sse](/packages/sse) packages reconnect when the connection drops. They give you the connection as streams, where backpressure and cancellation work as they do for a `fetch` body.
 
 - [websockets](/packages/websockets) is a WebSocket that reconnects, and that you read and write as streams.
 - [sse](/packages/sse) reads, writes, and reconnects server-sent event streams, as `EventSource` does.

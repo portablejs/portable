@@ -14,12 +14,15 @@ export type Rejection = {
 
 export declare namespace CommandError {
   /**
-   * - `ECONNECTION`: the socket failed or closed, or the server replied 421 and is closing.
-   * - `EPROTOCOL`: a reply the protocol doesn't allow at that point, or a malformed reply.
-   * - `ETLS`: STARTTLS was not offered, was refused, or the handshake failed.
-   * - `EAUTH`: authentication failed or was refused before sending credentials.
-   * - `EENVELOPE`: an invalid address, or the server refused the sender, every recipient, or `DATA`.
-   * - `EMESSAGE`: the message is too large, could not be read, or the server refused it after `DATA`.
+   * - `ECONNECTION` means the socket failed or closed, or the server replied 421 and is closing.
+   * - `EPROTOCOL` means the server sent a malformed reply or one the protocol doesn't allow at
+   *   that point.
+   * - `ETLS` means STARTTLS was not offered, was refused, or the handshake failed.
+   * - `EAUTH` means authentication failed or was refused before sending credentials.
+   * - `EENVELOPE` means an address is invalid, or the server refused the sender, every recipient,
+   *   or `DATA`.
+   * - `EMESSAGE` means the message is too large or could not be read, or the server refused it
+   *   after `DATA`.
    */
   type Code = 'ECONNECTION' | 'EPROTOCOL' | 'ETLS' | 'EAUTH' | 'EENVELOPE' | 'EMESSAGE';
 

@@ -1,6 +1,6 @@
 # @portable/dns-packet
 
-Encodes and decodes DNS messages in wire format. Runs in browsers, Cloudflare Workers, Node 24+, Bun, and Deno.
+Encodes and decodes DNS messages in wire format. With it, you can send a query to a DNS-over-HTTPS server with fetch instead of Node's UDP sockets. Runs in browsers, Cloudflare Workers, Node 24+, Bun, and Deno.
 
 Replaces [dns-packet](https://www.npmjs.com/package/dns-packet).
 
@@ -30,19 +30,21 @@ for (const answer of packet.answers) {
 }
 ```
 
-Records are typed by `type`, so `data` narrows to the shape of that record: a string for A, AAAA, CNAME, DNAME, NS, and PTR, and an object for the rest. For a type without a codec here, such as SVCB or HTTPS, `data` is the raw RDATA as a `Uint8Array`. Unnamed types and classes are written `TYPE<n>` and `CLASS<n>`, as in RFC 3597.
+The type of `data` depends on the record's `type`. It is a string for A, AAAA, CNAME, DNAME, NS, and PTR, and an object for the rest. If the package has no codec for the type, as for SVCB or HTTPS, `data` is the raw RDATA as a `Uint8Array`.
 
 Decoded names have no trailing dot and keep the case of the response. The root is `'.'`. A `.` or `\` inside a label is escaped as `\.` or `\\`.
 
-Supported types: A, AAAA, CAA, CDNSKEY, CDS, CNAME, DNAME, DNSKEY, DS, HINFO, MX, NAPTR, NS, NSEC, NSEC3, NULL, OPT, PTR, RP, RRSIG, SOA, SRV, SSHFP, TLSA, and TXT.
+The package encodes and decodes A, AAAA, CAA, CDNSKEY, CDS, CNAME, DNAME, DNSKEY, DS, HINFO, MX, NAPTR, NS, NSEC, NSEC3, NULL, OPT, PTR, RP, RRSIG, SOA, SRV, SSHFP, TLSA, and TXT records. It writes unnamed types and classes as `TYPE<n>` and `CLASS<n>`, as RFC 3597 does.
 
-TXT strings decode as `Uint8Array`s, since TXT data is often binary or not UTF-8. Decode them with `new TextDecoder().decode(bytes)` when you know they are text. Strings passed to `encode` are written as UTF-8.
+TXT strings decode as `Uint8Array`, because TXT data is often binary. If you know it is text, decode it with `new TextDecoder().decode(bytes)`. `encode` writes strings as UTF-8.
 
-`encode` writes names as given, so a non-ASCII name is written as UTF-8 labels and not converted to punycode. Convert an internationalized name to its A-label (`xn--…`) first. [@portable/dns](https://portablejs.com/packages/dns) does this for you.
+`encode` writes names as given. It writes a non-ASCII name as UTF-8 labels and doesn't convert it to punycode. Convert an internationalized name to its A-label (`xn--…`) first. [@portable/dns](https://portablejs.com/packages/dns) does this for you.
 
-A record without `ttl` is written with a TTL of 0, which tells caches not to store it. `class` defaults to `IN`. An OPT record defaults to `name: '.'` and `udpPayloadSize: 4096`.
+`encode` writes a record without `ttl` with a TTL of 0, which tells caches not to store it. `class` defaults to `IN`. An OPT record defaults to `name: '.'` and `udpPayloadSize: 4096`.
 
-`decode` throws `DnsPacket.TruncatedError` when the message ends early, and `DnsPacket.InvalidInputError` when the message is malformed, such as a compression loop or record data that doesn't match its length. `encode` throws `InvalidInputError` for names, addresses, and strings DNS can't represent, and `UnsupportedError` for an EDNS option it has no encoder for and no `data`. It also throws `InvalidInputError` for a number that isn't an integer in its field's range, such as a `port` above 65535.
+`decode` throws `DnsPacket.TruncatedError` when the message ends early. It throws `DnsPacket.InvalidInputError` when the message is malformed, as with a compression loop or record data that doesn't match its length.
+
+`encode` throws `InvalidInputError` for names, addresses, and strings DNS can't represent. It also throws it for a number that isn't an integer in its field's range, such as a `port` above 65535. It throws `UnsupportedError` for an EDNS option without `data` if it has no encoder for the option.
 
 ## Options
 
@@ -79,13 +81,17 @@ A record without `ttl` is written with a TTL of 0, which tells caches not to sto
 
 ## Why use this over dns-packet
 
-dns-packet writes corrupt packets for some invalid input and reads past bad length fields. This package checks names, addresses, and lengths in both directions, uses `Uint8Array` instead of `Buffer`, and is 7.4 kB minified and gzipped. Addresses are parsed and formatted by [@portable/ip](https://portablejs.com/packages/ip), so they follow the same rules as in the other `@portable/*` packages.
+This package checks names, addresses, and lengths in both directions. dns-packet writes corrupt packets for some invalid input and reads past bad length fields. This package also uses `Uint8Array` instead of `Buffer`, and [@portable/ip](https://portablejs.com/packages/ip) parses and formats its addresses.
 
-- `encode` throws `InvalidInputError` for a label over 63 bytes, a TXT string over 255 bytes, or an empty label. dns-packet writes the first two with overflowing length bytes, and writes an empty label as a zero length byte, which ends the name early.
-- Names are checked before any bytes are allocated, and buffers are zero-filled. dns-packet before 5.2.2 could send uninitialized memory (CVE-2021-23386).
-- Each record's data must fill its RDLENGTH exactly. dns-packet ignores RDLENGTH for most types, so one bad record leaves the decoder out of step for the rest of the message.
-- `encode` doesn't modify the packet you pass. dns-packet adds empty sections to it and overwrites CAA `flags`.
-- Encoding a DNS-over-HTTPS query was about 3.4 times faster than dns-packet, and encoding or decoding 48 captured responses about 2 times faster.
+`encode` throws `InvalidInputError` for a label over 63 bytes, a TXT string over 255 bytes, or an empty label. dns-packet writes the first two with overflowing length bytes. It writes an empty label as a zero length byte, which ends the name early.
+
+`encode` checks names before it allocates any bytes, and it zero-fills its buffers. dns-packet before 5.2.2 could send uninitialized memory (CVE-2021-23386).
+
+`decode` requires each record's data to fill its RDLENGTH exactly. dns-packet ignores RDLENGTH for most types. After one bad record, it misreads the rest of the message.
+
+`encode` doesn't modify the packet you pass. dns-packet adds empty sections to it and overwrites CAA `flags`.
+
+Encoding a DNS-over-HTTPS query was about 3.4× faster than dns-packet. Encoding or decoding 48 captured responses was about 2× faster.
 
 <!-- bench:start -->
 <table>
@@ -115,16 +121,16 @@ Sizes cover the imports in the usage example, or the equivalent imports of each 
 
 Other differences to check when you switch:
 
-- dns-packet compresses names by default. `encode` compresses only with `compress: true`, and inside RDATA only the names of NS, CNAME, PTR, MX, and SOA records, as RFC 3597 requires.
+- dns-packet compresses names by default. `encode` compresses only with `compress: true`. Inside RDATA, it compresses only in NS, CNAME, PTR, MX, and SOA records (RFC 3597).
 - dns-packet's `encode(packet, buffer, offset)`, `encode.bytes`, and `encodingLength` have no equivalent. `encode` returns a new `Uint8Array` of the exact size.
-- dns-packet writes unnamed types and classes as `UNKNOWN_<n>`. This package writes them as `TYPE<n>` and `CLASS<n>`.
-- dns-packet reads the mDNS unicast-response bit as `class: 'UNKNOWN_32769'`. This package reads it as `qu: true` with `class: 'IN'`.
+- dns-packet writes unnamed types and classes as `UNKNOWN_<n>`, not `TYPE<n>` and `CLASS<n>`.
+- dns-packet reads the mDNS unicast-response bit as `class: 'UNKNOWN_32769'`. `decode` reads it as `qu: true` with `class: 'IN'`.
 - dns-packet accepts a string as TXT `data`. TXT `data` here is always an array, such as `['text']`.
-- dns-packet's CAA `issuerCritical` has no equivalent. `flags` holds the whole byte, so the critical flag is `flags: 128`.
-- dns-packet exports `rcodes`, `opcodes`, `types`, `classes`, and `optioncodes`. This package exports none of them: packets use names such as `'NXDOMAIN'`, and unnamed values are written `RCODE<n>`, `OPCODE<n>`, and `OPTION<n>`.
+- dns-packet's CAA `issuerCritical` has no equivalent. `flags` holds the whole byte. Set the critical flag with `flags: 128`.
+- dns-packet's `rcodes`, `opcodes`, `types`, `classes`, and `optioncodes` have no equivalent. Packets use names such as `'NXDOMAIN'`. Unnamed values are written `RCODE<n>`, `OPCODE<n>`, and `OPTION<n>`.
 - dns-packet encodes an unknown type, class, opcode, rcode, or option name as 0. `encode` throws for it.
-- `\.`, `\\`, and `\DDD` escapes work in every name, and decoded labels have `.` and `\` escaped. In a decoded label that isn't UTF-8, bytes outside printable ASCII are written as `\DDD`, so the label encodes back to the same bytes.
+- `\.`, `\\`, and `\DDD` escapes work in every name. If a decoded label isn't UTF-8, `decode` writes its bytes outside printable ASCII as `\DDD`. The label then encodes back to the same bytes.
 - `decode` checks that each EDNS option has the right length for its fields.
-- IPv6 addresses decode in RFC 5952 form, as `Ip.format` from [@portable/ip](https://portablejs.com/packages/ip) writes them, so an IPv4-mapped address is `::ffff:192.0.2.1`. dns-packet writes `::ffff:c000:201`.
-- `encode` throws for an invalid address, an IPv6 zone such as `%eth0`, and an IPv4 address with a leading zero, such as `010.0.0.1`. dns-packet writes that address as 10.0.0.1, but `inet_aton` reads `010` as octal and gets 8.0.0.1.
-- `encode` clears the bits of a CLIENT_SUBNET address past the source prefix, as RFC 7871 requires.
+- IPv6 addresses decode in RFC 5952 form, as `Ip.format` from [@portable/ip](https://portablejs.com/packages/ip) writes them. An IPv4-mapped address is `::ffff:192.0.2.1`, where dns-packet writes `::ffff:c000:201`.
+- `encode` throws for an invalid address and for an IPv6 zone such as `%eth0`. It also throws for an IPv4 address with a leading zero, such as `010.0.0.1`. dns-packet writes that as 10.0.0.1, but `inet_aton` reads it as 8.0.0.1.
+- `encode` clears the bits of a CLIENT_SUBNET address past the source prefix (RFC 7871).
