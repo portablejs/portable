@@ -1,7 +1,14 @@
 import type { RuleTester } from 'oxlint/plugins-dev';
 
 // oxlint loads this file with Node, which can't resolve a relative `.js` import to a `.ts` file,
-// so the rules are defined here instead of in their own modules.
+// so the rules are defined here instead of in their own modules. The writing linter is a bundled
+// `.mjs` file, so Node loads it as it is.
+const writing = (await import(
+  new URL('../../../.agents/skills/writing-standards/linter/lint.mjs', import.meta.url).href
+)) as {
+  defaultRules: unknown;
+  lint: (md: string, rules: unknown) => { n: number; score: number; failures: string[] };
+};
 
 type Rule = Parameters<RuleTester['run']>[1];
 type ClassNode = Parameters<
@@ -343,9 +350,72 @@ const noPrivateSymbol = {
  * The oxlint rules that only this repo has, under the `portable` prefix. `vite.config.ts` loads
  * the plugin, so `vp check` runs the rules on every package.
  */
+
+// JSDoc tags and their text aren't prose that the structure rules apply to.
+const jsdocTag = /^\s*@\w+/;
+
+/**
+ * Reports a comment of four or more sentences whose structure score from the writing-standards
+ * linter is above the human limit. Consecutive line comments count as one comment. The score is
+ * for the whole comment, because a flag on one sentence is only a hint.
+ */
+const commentStructure = {
+  meta: {
+    type: 'suggestion',
+    messages: {
+      commentStructure:
+        'This comment reads like agent prose (structure score {{score}}). Rewrite it with the writing-standards skill.',
+    },
+  },
+  create: (context) => ({
+    Program: () => {
+      const blocks: { text: string[]; start: number; end: number }[] = [];
+      for (const comment of context.sourceCode.getAllComments()) {
+        if (comment.type === 'Block') {
+          blocks.push({
+            text: comment.value.split('\n').map((line) => line.replace(/^\s*\*\s?/, '')),
+            start: comment.range[0],
+            end: comment.range[1],
+          });
+          continue;
+        }
+        const last = blocks.at(-1);
+        const between = last ? context.sourceCode.text.slice(last.end, comment.range[0]) : '';
+        if (last && /^[ \t]*\r?\n[ \t]*$/.test(between)) {
+          last.text.push(comment.value.replace(/^\s/, ''));
+          last.end = comment.range[1];
+        } else {
+          blocks.push({
+            text: [comment.value.replace(/^\s/, '')],
+            start: comment.range[0],
+            end: comment.range[1],
+          });
+        }
+      }
+      for (const block of blocks) {
+        const result = writing.lint(
+          block.text.filter((line) => !jsdocTag.test(line)).join('\n'),
+          writing.defaultRules,
+        );
+        if (result.failures.length) {
+          context.report({
+            loc: {
+              start: context.sourceCode.getLocFromIndex(block.start),
+              end: context.sourceCode.getLocFromIndex(block.end),
+            },
+            messageId: 'commentStructure',
+            data: { score: String(result.score) },
+          });
+        }
+      }
+    },
+  }),
+} satisfies Rule;
+
 const plugin = {
   meta: { name: 'portable' },
   rules: {
+    'comment-structure': commentStructure,
     'error-kind': errorKind,
     'import-extension': importExtension,
     'no-enum': noEnum,

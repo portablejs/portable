@@ -1,7 +1,5 @@
 # Portable agent guide
 
-Follow the writing rules in repo-defaults/writing.md. They apply to every change in this repo.
-
 Portable is a monorepo of small npm packages that run unchanged in browsers, Cloudflare Workers, Node, Bun, and Deno. Read [docs/architecture.md](docs/architecture.md) for how the repo is built, tested, and released, and [docs/packages.md](docs/packages.md) for the package plan. Decisions and the options considered are logged in [docs/decisions.md](docs/decisions.md), and tooling friction in [docs/papercuts.md](docs/papercuts.md). Add an entry to decisions.md when you make a choice the docs don't settle, and to papercuts.md when a tool costs you time.
 
 ## Commands
@@ -107,9 +105,9 @@ These follow [wevm/ox](https://github.com/wevm/ox/blob/main/AGENTS.md).
 
 ## Writing
 
-Use the `writing-standards` skill whenever you write or edit docs, READMEs, code comments, JSDoc, commit messages, or PR titles and bodies. It holds the word rules (`words.md`), the sentence structure rules (`rulebook.md`), and a structure linter, and repo-defaults/writing.md has the short form. Portable adds the rules below.
+Use the `writing-standards` skill whenever you write or edit docs, READMEs, code comments, JSDoc, commit messages, or PR titles and bodies. It holds the word rules (`words.md`), the sentence structure rules (`rulebook.md`), and a structure linter. Portable adds the rules below.
 
-- Run the structure linter on a doc you change: `node repo-defaults/skills/writing-standards/linter/lint.mjs <file>`. Rewrite the sentences it flags until the score is under the limit, as the skill describes. The `defaults/comment-structure` lint rule runs the same linter on each comment of four or more sentences and warns when the score is above the limit.
+- Run the structure linter on a doc you change: `node .agents/skills/writing-standards/linter/lint.mjs <file>`. Rewrite the sentences it flags until the score is under the limit, as the skill describes. The `portable/comment-structure` lint rule runs the same linter on each comment of four or more sentences and warns when the score is above the limit.
 - `tools/lint/src/prose.test.ts` rejects a made-up actor ("a caller who", "an app that"), a list without a serial comma, a ruled-out word, and a package name in a code span, in Markdown, comments, test names, and package descriptions. The commit-msg hook runs the actor and serial comma checks on commit messages. Nothing checks a PR title or body, so read them for these before you open or edit a PR.
 - In JSDoc, TypeScript reads an `@` after a space as the start of a tag, so write a package's short name there instead of its scoped name: "a `Dns.Resolver` from the dns package".
 - In the root README, the package READMEs, and the site's pages, link the first mention of a Portable package in each paragraph, list item, or table row to its page. A package README links `[@portable/dkim](https://portablejs.com/packages/dkim)`, because npm can't resolve a relative link in a README it shows. The root README links `[@portable/dkim](packages/dkim)`, and the site links `[dkim](/packages/dkim)`. A package's own README doesn't link itself, and it links its own files, such as `test/PARITY.md`, by their GitHub URL. `tools/lint/src/packageLinks.test.ts` checks the scoped names and rejects a relative link in a package README.
